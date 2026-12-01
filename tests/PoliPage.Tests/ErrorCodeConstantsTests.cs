@@ -18,6 +18,18 @@ public sealed class ErrorCodeConstantsTests
     }
 
     [Fact]
+    public void Has_ApiKeyExpired_with_canonical_wire_value()
+    {
+        PoliPageErrorCode.ApiKeyExpired.Should().Be("API_KEY_EXPIRED");
+    }
+
+    [Fact]
+    public void Has_ProjectOutOfScope_with_canonical_wire_value()
+    {
+        PoliPageErrorCode.ProjectOutOfScope.Should().Be("PROJECT_OUT_OF_SCOPE");
+    }
+
+    [Fact]
     public void Has_ValidationError_with_canonical_wire_value()
     {
         PoliPageErrorCode.ValidationError.Should().Be("VALIDATION_ERROR");
@@ -80,7 +92,7 @@ public sealed class ErrorCodeConstantsTests
     }
 
     // ------------------------------------------------------------------ //
-    // Full known-code set: 31 API codes + 5 SDK codes + Unknown
+    // Full known-code set: 33 API codes + 5 SDK codes + Unknown
     // ------------------------------------------------------------------ //
 
     private static Dictionary<string, string> PublicConstants()
@@ -97,9 +109,11 @@ public sealed class ErrorCodeConstantsTests
             // API codes kept
             ["MissingApiKey"] = "MISSING_API_KEY",
             ["InvalidApiKey"] = "INVALID_API_KEY",
+            ["ApiKeyExpired"] = "API_KEY_EXPIRED",
             ["OrganizationCancelled"] = "ORGANIZATION_CANCELLED",
             ["OrganizationPurged"] = "ORGANIZATION_PURGED",
             ["Forbidden"] = "FORBIDDEN",
+            ["ProjectOutOfScope"] = "PROJECT_OUT_OF_SCOPE",
             ["ValidationError"] = "VALIDATION_ERROR",
             ["MissingData"] = "MISSING_DATA",
             ["MissingTemplateSlug"] = "MISSING_TEMPLATE_SLUG",

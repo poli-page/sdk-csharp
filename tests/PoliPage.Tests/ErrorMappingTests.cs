@@ -151,6 +151,30 @@ public sealed class ErrorMappingTests
         ex.Which.Message.Should().Be("Invalid API key");
     }
 
+    [Fact]
+    public async Task Status_401_API_KEY_EXPIRED_throws_PoliPageAuthException_and_is_not_retried()
+    {
+        using var harness = StartServerAndClient();
+        StubError(harness.Server, 401, ErrorJson("API_KEY_EXPIRED", "API key expired"));
+
+        // Why: retries allowed, so the single request below shows the SDK does not retry it.
+        using var client = new PoliPageClient(new PoliPageClientOptions
+        {
+            ApiKey = "pp_sandbox_unit",
+            BaseUrl = new Uri(harness.Server.Url!),
+            MaxRetries = 2,
+        });
+
+        var act = async () => await CallRenderAsync(client);
+
+        var ex = await act.Should().ThrowAsync<PoliPageAuthException>();
+        ex.Which.Code.Should().Be(PoliPageErrorCode.ApiKeyExpired);
+        ex.Which.StatusCode.Should().Be(401);
+        ex.Which.Message.Should().Be("API key expired");
+        ex.Which.IsRetryable().Should().BeFalse();
+        harness.Server.LogEntries.Should().ContainSingle("API_KEY_EXPIRED is never retried");
+    }
+
     // ------------------------------------------------------------------ //
     // 3. 402 has no dedicated subclass: payment grace is 403 ORGANIZATION_PAYMENT_GRACE
     // ------------------------------------------------------------------ //
@@ -198,6 +222,30 @@ public sealed class ErrorMappingTests
         var ex = await act.Should().ThrowAsync<PoliPageAuthException>();
         ex.Which.Code.Should().Be("FORBIDDEN");
         ex.Which.StatusCode.Should().Be(403);
+    }
+
+    [Fact]
+    public async Task Status_403_PROJECT_OUT_OF_SCOPE_throws_PoliPageAuthException_and_is_not_retried()
+    {
+        using var harness = StartServerAndClient();
+        StubError(harness.Server, 403, ErrorJson("PROJECT_OUT_OF_SCOPE", "Key is restricted to other projects"));
+
+        // Why: retries allowed, so the single request below shows the SDK does not retry it.
+        using var client = new PoliPageClient(new PoliPageClientOptions
+        {
+            ApiKey = "pp_sandbox_unit",
+            BaseUrl = new Uri(harness.Server.Url!),
+            MaxRetries = 2,
+        });
+
+        var act = async () => await CallRenderAsync(client);
+
+        var ex = await act.Should().ThrowAsync<PoliPageAuthException>();
+        ex.Which.Code.Should().Be(PoliPageErrorCode.ProjectOutOfScope);
+        ex.Which.StatusCode.Should().Be(403);
+        ex.Which.Message.Should().Be("Key is restricted to other projects");
+        ex.Which.IsRetryable().Should().BeFalse();
+        harness.Server.LogEntries.Should().ContainSingle("PROJECT_OUT_OF_SCOPE is never retried");
     }
 
     // ------------------------------------------------------------------ //

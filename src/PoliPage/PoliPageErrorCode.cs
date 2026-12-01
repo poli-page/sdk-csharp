@@ -19,8 +19,17 @@ public static class PoliPageErrorCode
     /// <summary>No <c>Authorization</c> header was supplied (HTTP 401).</summary>
     public const string MissingApiKey = "MISSING_API_KEY";
 
-    /// <summary>The supplied API key is not recognised (HTTP 401).</summary>
+    /// <summary>
+    /// The supplied API key is not recognised, or has been revoked, or its environment was deleted,
+    /// or its service account was disabled or deleted (HTTP 401).
+    /// </summary>
     public const string InvalidApiKey = "INVALID_API_KEY";
+
+    /// <summary>
+    /// The API key's expiry has passed (HTTP 401). Not retried: create a new key in the
+    /// dashboard and update <c>POLI_PAGE_API_KEY</c>.
+    /// </summary>
+    public const string ApiKeyExpired = "API_KEY_EXPIRED";
 
     // ------------------------------------------------------------------ //
     // Organisation and access
@@ -28,6 +37,13 @@ public static class PoliPageErrorCode
 
     /// <summary>The API key does not have permission to perform this action (HTTP 403).</summary>
     public const string Forbidden = "FORBIDDEN";
+
+    /// <summary>
+    /// The API key is restricted to other projects than the one rendered (HTTP 403). Not
+    /// retried: use a key that includes the project. Distinct from the playground's
+    /// <c>400 PROJECT_NOT_ALLOWED</c>.
+    /// </summary>
+    public const string ProjectOutOfScope = "PROJECT_OUT_OF_SCOPE";
 
     /// <summary>The organisation's subscription has been cancelled.</summary>
     public const string OrganizationCancelled = "ORGANIZATION_CANCELLED";
