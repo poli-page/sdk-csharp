@@ -58,7 +58,9 @@ export const CLIENT_TYPE: PublicType = {
 const COMMON_ERRORS = [
   'MISSING_API_KEY',
   'INVALID_API_KEY',
+  'API_KEY_EXPIRED',
   'FORBIDDEN',
+  'PROJECT_OUT_OF_SCOPE',
   'RATE_LIMIT_EXCEEDED',
   'timeout',
   'network_error',
@@ -240,7 +242,7 @@ export const PUBLIC_TYPES: readonly PublicType[] = [
 
 export const PUBLIC_EXCEPTIONS: readonly PublicException[] = [
   { name: 'PoliPageException',                memberId: 'T:PoliPage.PoliPageException',                statusCode: 'any',       codes: ['*'] },
-  { name: 'PoliPageAuthException',            memberId: 'T:PoliPage.PoliPageAuthException',            statusCode: '401 / 403', codes: ['MISSING_API_KEY', 'INVALID_API_KEY', 'FORBIDDEN', 'ORGANIZATION_PAYMENT_GRACE', 'ENVIRONMENT_PROTECTED', 'THUMBNAILS_NOT_AVAILABLE'] },
+  { name: 'PoliPageAuthException',            memberId: 'T:PoliPage.PoliPageAuthException',            statusCode: '401 / 403', codes: ['MISSING_API_KEY', 'INVALID_API_KEY', 'API_KEY_EXPIRED', 'FORBIDDEN', 'PROJECT_OUT_OF_SCOPE', 'ORGANIZATION_PAYMENT_GRACE', 'ENVIRONMENT_PROTECTED', 'THUMBNAILS_NOT_AVAILABLE'] },
   { name: 'PoliPageNotFoundException',        memberId: 'T:PoliPage.PoliPageNotFoundException',        statusCode: '404',       codes: ['NOT_FOUND', 'PROJECT_NOT_FOUND', 'PROJECT_NOT_IN_ENVIRONMENT', 'TEMPLATE_NOT_FOUND', 'DOCUMENT_NOT_FOUND'] },
   { name: 'PoliPageGoneException',            memberId: 'T:PoliPage.PoliPageGoneException',            statusCode: '410',       codes: ['DOCUMENT_GONE'] },
   { name: 'PoliPageValidationException',      memberId: 'T:PoliPage.PoliPageValidationException',      statusCode: '400 / 422', codes: ['VALIDATION_ERROR', 'ENVIRONMENT_MISMATCH', 'TEMPLATE_ERROR', 'TEMPLATE_UNSAFE', 'EMPTY_DOCUMENT'] },
