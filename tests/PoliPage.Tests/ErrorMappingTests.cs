@@ -248,6 +248,54 @@ public sealed class ErrorMappingTests
         harness.Server.LogEntries.Should().ContainSingle("PROJECT_OUT_OF_SCOPE is never retried");
     }
 
+    [Fact]
+    public async Task Status_403_PROJECT_ROLE_REQUIRED_throws_PoliPageAuthException_and_is_not_retried()
+    {
+        using var harness = StartServerAndClient();
+        StubError(harness.Server, 403, ErrorJson("PROJECT_ROLE_REQUIRED", "Role too low on this project"));
+
+        // Why: retries allowed, so the single request below shows the SDK does not retry it.
+        using var client = new PoliPageClient(new PoliPageClientOptions
+        {
+            ApiKey = "pp_sandbox_unit",
+            BaseUrl = new Uri(harness.Server.Url!),
+            MaxRetries = 2,
+        });
+
+        var act = async () => await CallRenderAsync(client);
+
+        var ex = await act.Should().ThrowAsync<PoliPageAuthException>();
+        ex.Which.Code.Should().Be(PoliPageErrorCode.ProjectRoleRequired);
+        ex.Which.StatusCode.Should().Be(403);
+        ex.Which.Message.Should().Be("Role too low on this project");
+        ex.Which.IsRetryable().Should().BeFalse();
+        harness.Server.LogEntries.Should().ContainSingle("PROJECT_ROLE_REQUIRED is never retried");
+    }
+
+    [Fact]
+    public async Task Status_403_PROJECT_ACCESS_REQUIRES_PRO_throws_PoliPageAuthException_and_is_not_retried()
+    {
+        using var harness = StartServerAndClient();
+        StubError(harness.Server, 403, ErrorJson("PROJECT_ACCESS_REQUIRES_PRO", "Project access needs Pro"));
+
+        // Why: retries allowed, so the single request below shows the SDK does not retry it.
+        using var client = new PoliPageClient(new PoliPageClientOptions
+        {
+            ApiKey = "pp_sandbox_unit",
+            BaseUrl = new Uri(harness.Server.Url!),
+            MaxRetries = 2,
+        });
+
+        var act = async () => await CallRenderAsync(client);
+
+        var ex = await act.Should().ThrowAsync<PoliPageAuthException>();
+        ex.Which.Code.Should().Be(PoliPageErrorCode.ProjectAccessRequiresPro);
+        ex.Which.StatusCode.Should().Be(403);
+        ex.Which.Message.Should().Be("Project access needs Pro");
+        ex.Which.IsRetryable().Should().BeFalse();
+        harness.Server.LogEntries.Should().ContainSingle("PROJECT_ACCESS_REQUIRES_PRO is never retried");
+    }
+
     // ------------------------------------------------------------------ //
     // 5. 404 → PoliPageNotFoundException / NOT_FOUND
     // ------------------------------------------------------------------ //

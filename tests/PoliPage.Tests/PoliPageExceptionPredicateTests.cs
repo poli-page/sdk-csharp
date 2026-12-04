@@ -79,6 +79,8 @@ public sealed class PoliPageExceptionPredicateTests
     [InlineData("INVALID_API_KEY", 401, false)]
     [InlineData("API_KEY_EXPIRED", 401, false)]
     [InlineData("PROJECT_OUT_OF_SCOPE", 403, false)]
+    [InlineData("PROJECT_ROLE_REQUIRED", 403, false)]
+    [InlineData("PROJECT_ACCESS_REQUIRES_PRO", 403, false)]
     [InlineData("VALIDATION_ERROR", 400, false)]
     [InlineData("NOT_FOUND", 404, false)]
     public void IsRetryable_matches_node_reference_semantics(string code, int status, bool expected)

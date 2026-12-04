@@ -30,6 +30,18 @@ public sealed class ErrorCodeConstantsTests
     }
 
     [Fact]
+    public void Has_ProjectRoleRequired_with_canonical_wire_value()
+    {
+        PoliPageErrorCode.ProjectRoleRequired.Should().Be("PROJECT_ROLE_REQUIRED");
+    }
+
+    [Fact]
+    public void Has_ProjectAccessRequiresPro_with_canonical_wire_value()
+    {
+        PoliPageErrorCode.ProjectAccessRequiresPro.Should().Be("PROJECT_ACCESS_REQUIRES_PRO");
+    }
+
+    [Fact]
     public void Has_ValidationError_with_canonical_wire_value()
     {
         PoliPageErrorCode.ValidationError.Should().Be("VALIDATION_ERROR");
@@ -114,6 +126,8 @@ public sealed class ErrorCodeConstantsTests
             ["OrganizationPurged"] = "ORGANIZATION_PURGED",
             ["Forbidden"] = "FORBIDDEN",
             ["ProjectOutOfScope"] = "PROJECT_OUT_OF_SCOPE",
+            ["ProjectRoleRequired"] = "PROJECT_ROLE_REQUIRED",
+            ["ProjectAccessRequiresPro"] = "PROJECT_ACCESS_REQUIRES_PRO",
             ["ValidationError"] = "VALIDATION_ERROR",
             ["MissingData"] = "MISSING_DATA",
             ["MissingTemplateSlug"] = "MISSING_TEMPLATE_SLUG",
