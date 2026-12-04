@@ -30,18 +30,6 @@ public sealed class ErrorCodeConstantsTests
     }
 
     [Fact]
-    public void Has_ProjectRoleRequired_with_canonical_wire_value()
-    {
-        PoliPageErrorCode.ProjectRoleRequired.Should().Be("PROJECT_ROLE_REQUIRED");
-    }
-
-    [Fact]
-    public void Has_ProjectAccessRequiresPro_with_canonical_wire_value()
-    {
-        PoliPageErrorCode.ProjectAccessRequiresPro.Should().Be("PROJECT_ACCESS_REQUIRES_PRO");
-    }
-
-    [Fact]
     public void Has_ValidationError_with_canonical_wire_value()
     {
         PoliPageErrorCode.ValidationError.Should().Be("VALIDATION_ERROR");
@@ -104,7 +92,7 @@ public sealed class ErrorCodeConstantsTests
     }
 
     // ------------------------------------------------------------------ //
-    // Full known-code set: 33 API codes + 5 SDK codes + Unknown
+    // Full known-code set: 37 API codes + 7 SDK codes + Unknown
     // ------------------------------------------------------------------ //
 
     private static Dictionary<string, string> PublicConstants()
