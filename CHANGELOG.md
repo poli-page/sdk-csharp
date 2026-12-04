@@ -17,8 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- CI, the integration tests and the Release workflow run the API contract
-  v0.18.0.
+- CI and the Release workflow pin the API contract v0.18.0
+  ([poli-page/api-contract](https://github.com/poli-page/api-contract)), which
+  lists `PROJECT_ROLE_REQUIRED` and `PROJECT_ACCESS_REQUIRES_PRO`.
 
 ## [0.17.0] - 2026-12-01
 
