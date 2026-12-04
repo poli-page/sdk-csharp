@@ -92,7 +92,7 @@ public sealed class ErrorCodeConstantsTests
     }
 
     // ------------------------------------------------------------------ //
-    // Full known-code set: 37 API codes + 7 SDK codes + Unknown
+    // Full known-code set: 36 API codes + 7 SDK codes + Unknown
     // ------------------------------------------------------------------ //
 
     private static Dictionary<string, string> PublicConstants()
