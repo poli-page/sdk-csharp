@@ -224,11 +224,15 @@ public sealed class ErrorMappingTests
         ex.Which.StatusCode.Should().Be(403);
     }
 
-    [Fact]
-    public async Task Status_403_PROJECT_OUT_OF_SCOPE_throws_PoliPageAuthException_and_is_not_retried()
+    // Why: project-level access codes are 403s the SDK must surface verbatim and never retry.
+    [Theory]
+    [InlineData("PROJECT_OUT_OF_SCOPE", "Key is restricted to other projects")]
+    [InlineData("PROJECT_ROLE_REQUIRED", "Role too low on this project")]
+    [InlineData("PROJECT_ACCESS_REQUIRES_PRO", "Project access needs Pro")]
+    public async Task Status_403_project_access_code_throws_PoliPageAuthException_and_is_not_retried(string code, string message)
     {
         using var harness = StartServerAndClient();
-        StubError(harness.Server, 403, ErrorJson("PROJECT_OUT_OF_SCOPE", "Key is restricted to other projects"));
+        StubError(harness.Server, 403, ErrorJson(code, message));
 
         // Why: retries allowed, so the single request below shows the SDK does not retry it.
         using var client = new PoliPageClient(new PoliPageClientOptions
@@ -241,11 +245,11 @@ public sealed class ErrorMappingTests
         var act = async () => await CallRenderAsync(client);
 
         var ex = await act.Should().ThrowAsync<PoliPageAuthException>();
-        ex.Which.Code.Should().Be(PoliPageErrorCode.ProjectOutOfScope);
+        ex.Which.Code.Should().Be(code);
         ex.Which.StatusCode.Should().Be(403);
-        ex.Which.Message.Should().Be("Key is restricted to other projects");
+        ex.Which.Message.Should().Be(message);
         ex.Which.IsRetryable().Should().BeFalse();
-        harness.Server.LogEntries.Should().ContainSingle("PROJECT_OUT_OF_SCOPE is never retried");
+        harness.Server.LogEntries.Should().ContainSingle($"{code} is never retried");
     }
 
     // ------------------------------------------------------------------ //

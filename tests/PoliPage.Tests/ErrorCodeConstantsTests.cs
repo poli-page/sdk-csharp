@@ -92,7 +92,7 @@ public sealed class ErrorCodeConstantsTests
     }
 
     // ------------------------------------------------------------------ //
-    // Full known-code set: 33 API codes + 5 SDK codes + Unknown
+    // Full known-code set: 36 API codes + 7 SDK codes + Unknown
     // ------------------------------------------------------------------ //
 
     private static Dictionary<string, string> PublicConstants()
@@ -114,6 +114,8 @@ public sealed class ErrorCodeConstantsTests
             ["OrganizationPurged"] = "ORGANIZATION_PURGED",
             ["Forbidden"] = "FORBIDDEN",
             ["ProjectOutOfScope"] = "PROJECT_OUT_OF_SCOPE",
+            ["ProjectRoleRequired"] = "PROJECT_ROLE_REQUIRED",
+            ["ProjectAccessRequiresPro"] = "PROJECT_ACCESS_REQUIRES_PRO",
             ["ValidationError"] = "VALIDATION_ERROR",
             ["MissingData"] = "MISSING_DATA",
             ["MissingTemplateSlug"] = "MISSING_TEMPLATE_SLUG",

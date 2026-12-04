@@ -229,7 +229,7 @@ catch (PoliPageException ex)
 Exception hierarchy:
 
 - `PoliPageException` — base type, thrown on any API failure.
-- `PoliPageAuthException` — 401 / 403. Covers `MissingApiKey`, `InvalidApiKey`, `ApiKeyExpired`, `Forbidden`, `ProjectOutOfScope`, `OrganizationPaymentGrace`, `EnvironmentProtected`, `ThumbnailsNotAvailable`.
+- `PoliPageAuthException` — 401 / 403. Covers `MissingApiKey`, `InvalidApiKey`, `ApiKeyExpired`, `Forbidden`, `ProjectOutOfScope`, `ProjectRoleRequired`, `ProjectAccessRequiresPro`, `OrganizationPaymentGrace`, `EnvironmentProtected`, `ThumbnailsNotAvailable`.
 - `PoliPageNotFoundException` — 404. Covers `ProjectNotFound`, `ProjectNotInEnvironment`, `TemplateNotFound`, `DocumentNotFound`, `NotFound`.
 - `PoliPageGoneException` — 410 `DocumentGone`. The document has been deleted.
 - `PoliPageValidationException` — 400 / 422. Bad input payload, or a template that fails (`TemplateError`) or holds an injection attempt (`TemplateUnsafe`).

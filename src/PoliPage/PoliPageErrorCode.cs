@@ -45,6 +45,17 @@ public static class PoliPageErrorCode
     /// </summary>
     public const string ProjectOutOfScope = "PROJECT_OUT_OF_SCOPE";
 
+    /// <summary>
+    /// The caller's role on a restricted project is below what the call needs (HTTP 403). Not
+    /// retried: ask a maintainer of the project, or an owner or admin, for a higher role.
+    /// </summary>
+    public const string ProjectRoleRequired = "PROJECT_ROLE_REQUIRED";
+
+    /// <summary>
+    /// Project-level access needs the Pro plan or above (HTTP 403). Not retried.
+    /// </summary>
+    public const string ProjectAccessRequiresPro = "PROJECT_ACCESS_REQUIRES_PRO";
+
     /// <summary>The organisation's subscription has been cancelled.</summary>
     public const string OrganizationCancelled = "ORGANIZATION_CANCELLED";
 
