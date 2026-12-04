@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-04
+
 ### Added
 
 - Known error codes `ProjectRoleRequired` (`PROJECT_ROLE_REQUIRED`, 403: your
@@ -426,7 +428,8 @@ First public release of the Poli Page .NET SDK. Targets `net8.0` and
 - Deterministic build, embedded symbols (PDBs inside the assembly), and
   Source Link via `Microsoft.SourceLink.GitHub`.
 
-[Unreleased]: https://github.com/poli-page/sdk-csharp/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/poli-page/sdk-csharp/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/poli-page/sdk-csharp/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/poli-page/sdk-csharp/compare/v0.15.0...v0.17.0
 [0.15.0]: https://github.com/poli-page/sdk-csharp/compare/v0.13.0...v0.15.0
 [0.13.0]: https://github.com/poli-page/sdk-csharp/compare/v0.11.0...v0.13.0
