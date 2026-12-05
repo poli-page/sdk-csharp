@@ -96,6 +96,12 @@ public static class PoliPageErrorCode
     /// <summary>The requested document has been deleted (HTTP 410).</summary>
     public const string DocumentGone = "DOCUMENT_GONE";
 
+    /// <summary>
+    /// The document has no recorded hash, so no proof can be issued for it (HTTP 404). Not
+    /// retried.
+    /// </summary>
+    public const string ProofNotAvailable = "PROOF_NOT_AVAILABLE";
+
     // ------------------------------------------------------------------ //
     // Validation
     // ------------------------------------------------------------------ //
@@ -174,6 +180,11 @@ public static class PoliPageErrorCode
     /// <summary>The render did not finish in time (HTTP 504).</summary>
     public const string RenderTimeout = "RENDER_TIMEOUT";
 
+    /// <summary>
+    /// The API cannot sign proofs right now (HTTP 503). Retried automatically like any other 5xx.
+    /// </summary>
+    public const string ProofSigningUnavailable = "PROOF_SIGNING_UNAVAILABLE";
+
     // ------------------------------------------------------------------ //
     // SDK codes (raised by the SDK, not returned by the API)
     // ------------------------------------------------------------------ //
@@ -211,9 +222,11 @@ public static class PoliPageErrorCode
     public const string InvalidResponse = "invalid_response";
 
     /// <summary>
-    /// <see cref="PoliPageClient.RenderToFileAsync"/> could not write the file: creating its
-    /// directory, opening, writing or moving it into place. No status; the file system error
-    /// is the <see cref="Exception.InnerException"/>. Never retried.
+    /// <see cref="PoliPageClient.RenderToFileAsync"/> could not write the file (creating its
+    /// directory, opening, writing or moving it into place), or <see cref="Documents.VerifyFileAsync"/>
+    /// could not read its input (missing, not a regular file, unreadable). No status, and no
+    /// request is sent for a file that cannot be read; the file system error is the
+    /// <see cref="Exception.InnerException"/>. Never retried.
     /// </summary>
     public const string IoError = "io_error";
 

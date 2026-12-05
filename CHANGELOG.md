@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `DocumentDescriptor.Sha256`: the SHA-256 of the rendered PDF. It is `null` for a
+  document with no recorded hash, and for a descriptor from an API older than 0.19.
+- `Documents.ProofAsync(id)`: the proof of a document's generation and the same
+  payload signed by Poli Page (`DocumentProofResult`, with `DocumentProof`,
+  `DocumentProofDocument` and `DocumentProofHashes`). It also answers for a deleted
+  or expired document. The SDK does not verify the signature; use a JOSE library
+  with `/.well-known/jwks.json`.
+- `Documents.VerifyAsync(sha256)`, `Documents.VerifyBytesAsync(bytes)` and
+  `Documents.VerifyFileAsync(path)`: find the documents whose PDF has a given
+  SHA-256 (`VerifyResult`, with `IntegrityMatch`). The two helpers hash locally and
+  never upload the PDF; `VerifyFileAsync` reads a regular file as a stream, and
+  throws `io_error` (`Failed to read file: <reason>`, no request sent) for a file
+  it cannot read.
+- Known error codes `ProofNotAvailable` (`PROOF_NOT_AVAILABLE`, 404: the document
+  has no recorded hash) and `ProofSigningUnavailable`
+  (`PROOF_SIGNING_UNAVAILABLE`, 503, retried like any 5xx).
+
+### Changed
+
+- CI and the Release workflow pin the API contract v0.19.0-dev.2
+  ([poli-page/api-contract](https://github.com/poli-page/api-contract)), which
+  lists the proof and verify calls and `sha256` on the descriptor. The pin moves
+  to the stable v0.19.0 tag before the release.
+
 ## [0.18.0] - 2026-12-04
 
 ### Added

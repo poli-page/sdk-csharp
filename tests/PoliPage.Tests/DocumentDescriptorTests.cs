@@ -51,6 +51,46 @@ public sealed class DocumentDescriptorTests
     }
 
     [Fact]
+    public void Deserialise_populates_sha256()
+    {
+        var json = SampleJson.Replace(
+            "\"sizeBytes\": 12345,",
+            "\"sizeBytes\": 12345, \"sha256\": \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",",
+            StringComparison.Ordinal);
+
+#pragma warning disable IL2026, IL3050
+        var d = JsonSerializer.Deserialize<DocumentDescriptor>(json, Options);
+#pragma warning restore IL2026, IL3050
+
+        d!.Sha256.Should().Be("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
+
+    [Fact]
+    public void Deserialise_reads_a_null_sha256()
+    {
+        var json = SampleJson.Replace("\"sizeBytes\": 12345,", "\"sizeBytes\": 12345, \"sha256\": null,", StringComparison.Ordinal);
+
+#pragma warning disable IL2026, IL3050
+        var d = JsonSerializer.Deserialize<DocumentDescriptor>(json, Options);
+#pragma warning restore IL2026, IL3050
+
+        d!.Sha256.Should().BeNull("a document with no recorded hash has a null sha256");
+    }
+
+    [Fact]
+    public void Deserialise_reads_a_descriptor_with_no_sha256_key_with_a_null_sha256()
+    {
+        SampleJson.Should().NotContain("sha256", "the sample is what an API older than 0.19 sends");
+
+#pragma warning disable IL2026, IL3050
+        var d = JsonSerializer.Deserialize<DocumentDescriptor>(SampleJson, Options);
+#pragma warning restore IL2026, IL3050
+
+        d!.Sha256.Should().BeNull();
+        d.DocumentId.Should().Be("doc_abc123");
+    }
+
+    [Fact]
     public void Has_no_Version_property()
     {
         typeof(DocumentDescriptor).GetProperty("Version").Should().BeNull("versions are gone from the contract");

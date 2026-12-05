@@ -93,6 +93,13 @@ const DOCUMENT_ID_PARAM: PublicParam = {
   required: true,
   description: 'The server-issued document identifier (e.g. `doc_…`).',
 };
+const SHA256_PARAM: PublicParam = {
+  name: 'sha256',
+  type: 'string',
+  required: true,
+  description:
+    'SHA-256 of the PDF, 64 lowercase hexadecimal characters. Sent as given: the API answers anything else with `400 VALIDATION_ERROR`.',
+};
 const OPTIONS_PARAM: PublicParam = {
   name: 'options',
   type: 'RequestOptions?',
@@ -229,6 +236,83 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
     returns: '`Task<IReadOnlyList<Thumbnail>>` — one `Thumbnail` per page of the source document.',
     errorCodes: [...DOCUMENT_ERRORS, 'THUMBNAILS_NOT_AVAILABLE', 'invalid_response'],
   },
+  {
+    slug: 'documents-proof',
+    displayName: 'client.Documents.ProofAsync',
+    memberId:
+      'M:PoliPage.Documents.ProofAsync(System.String,PoliPage.RequestOptions,System.Threading.CancellationToken)',
+    exampleFile: 'documents-proof.cs',
+    signature:
+      'Task<DocumentProofResult> ProofAsync(string documentId, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+    parameters: [DOCUMENT_ID_PARAM, OPTIONS_PARAM, CANCEL_PARAM],
+    returns:
+      '`Task<DocumentProofResult>` - the proof (`Proof`) and the same payload signed as a compact JWS (`Jws`). The SDK does not verify the signature.',
+    errorCodes: [
+      ...DOCUMENT_ERRORS,
+      'PROOF_NOT_AVAILABLE',
+      'PROOF_SIGNING_UNAVAILABLE',
+      'invalid_response',
+    ],
+  },
+  {
+    slug: 'documents-verify',
+    displayName: 'client.Documents.VerifyAsync',
+    memberId:
+      'M:PoliPage.Documents.VerifyAsync(System.String,PoliPage.RequestOptions,System.Threading.CancellationToken)',
+    exampleFile: 'documents-verify.cs',
+    signature:
+      'Task<VerifyResult> VerifyAsync(string sha256, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+    parameters: [SHA256_PARAM, OPTIONS_PARAM, CANCEL_PARAM],
+    returns:
+      '`Task<VerifyResult>` - the matching documents (`Matches`), newest first; an empty list when none matches.',
+    errorCodes: [...COMMON_ERRORS, 'VALIDATION_ERROR', 'invalid_response'],
+  },
+  {
+    slug: 'documents-verify-bytes',
+    displayName: 'client.Documents.VerifyBytesAsync',
+    memberId:
+      'M:PoliPage.Documents.VerifyBytesAsync(System.ReadOnlyMemory{System.Byte},PoliPage.RequestOptions,System.Threading.CancellationToken)',
+    exampleFile: 'documents-verify.cs',
+    signature:
+      'Task<VerifyResult> VerifyBytesAsync(ReadOnlyMemory<byte> bytes, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+    parameters: [
+      {
+        name: 'bytes',
+        type: 'ReadOnlyMemory<byte>',
+        required: true,
+        description:
+          "The PDF's bytes. Exactly these bytes are hashed, locally; a slice of a larger buffer is hashed alone. They are never uploaded.",
+      },
+      OPTIONS_PARAM,
+      CANCEL_PARAM,
+    ],
+    returns:
+      '`Task<VerifyResult>` - the matching documents (`Matches`), newest first; an empty list when none matches.',
+    errorCodes: [...COMMON_ERRORS, 'VALIDATION_ERROR', 'invalid_response'],
+  },
+  {
+    slug: 'documents-verify-file',
+    displayName: 'client.Documents.VerifyFileAsync',
+    memberId:
+      'M:PoliPage.Documents.VerifyFileAsync(System.String,PoliPage.RequestOptions,System.Threading.CancellationToken)',
+    exampleFile: 'documents-verify.cs',
+    signature:
+      'Task<VerifyResult> VerifyFileAsync(string path, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+    parameters: [
+      {
+        name: 'path',
+        type: 'string',
+        required: true,
+        description:
+          'Path of the PDF file. Only a regular file is read, as a stream in chunks, and never uploaded; a directory, a FIFO or a missing path is `io_error` and sends no request.',
+      },
+      OPTIONS_PARAM,
+      CANCEL_PARAM,
+    ],
+    returns:
+      '`Task<VerifyResult>` - the matching documents (`Matches`), newest first; an empty list when none matches.',
+    errorCodes: [...COMMON_ERRORS, 'VALIDATION_ERROR', 'invalid_response', 'io_error'],
+  },
 ];
 
 export const PUBLIC_TYPES: readonly PublicType[] = [
@@ -245,7 +329,7 @@ export const PUBLIC_TYPES: readonly PublicType[] = [
 export const PUBLIC_EXCEPTIONS: readonly PublicException[] = [
   { name: 'PoliPageException',                memberId: 'T:PoliPage.PoliPageException',                statusCode: 'any',       codes: ['*'] },
   { name: 'PoliPageAuthException',            memberId: 'T:PoliPage.PoliPageAuthException',            statusCode: '401 / 403', codes: ['MISSING_API_KEY', 'INVALID_API_KEY', 'API_KEY_EXPIRED', 'FORBIDDEN', 'PROJECT_OUT_OF_SCOPE', 'PROJECT_ROLE_REQUIRED', 'PROJECT_ACCESS_REQUIRES_PRO', 'ORGANIZATION_PAYMENT_GRACE', 'ENVIRONMENT_PROTECTED', 'THUMBNAILS_NOT_AVAILABLE'] },
-  { name: 'PoliPageNotFoundException',        memberId: 'T:PoliPage.PoliPageNotFoundException',        statusCode: '404',       codes: ['NOT_FOUND', 'PROJECT_NOT_FOUND', 'PROJECT_NOT_IN_ENVIRONMENT', 'TEMPLATE_NOT_FOUND', 'DOCUMENT_NOT_FOUND'] },
+  { name: 'PoliPageNotFoundException',        memberId: 'T:PoliPage.PoliPageNotFoundException',        statusCode: '404',       codes: ['NOT_FOUND', 'PROJECT_NOT_FOUND', 'PROJECT_NOT_IN_ENVIRONMENT', 'TEMPLATE_NOT_FOUND', 'DOCUMENT_NOT_FOUND', 'PROOF_NOT_AVAILABLE'] },
   { name: 'PoliPageGoneException',            memberId: 'T:PoliPage.PoliPageGoneException',            statusCode: '410',       codes: ['DOCUMENT_GONE'] },
   { name: 'PoliPageValidationException',      memberId: 'T:PoliPage.PoliPageValidationException',      statusCode: '400 / 422', codes: ['VALIDATION_ERROR', 'ENVIRONMENT_MISMATCH', 'TEMPLATE_ERROR', 'TEMPLATE_UNSAFE', 'EMPTY_DOCUMENT'] },
   { name: 'PoliPageRateLimitException',       memberId: 'T:PoliPage.PoliPageRateLimitException',       statusCode: '429',       codes: ['RATE_LIMIT_EXCEEDED', 'QUOTA_EXCEEDED', 'OVERAGE_CAP_EXCEEDED'] },

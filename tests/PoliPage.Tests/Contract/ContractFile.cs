@@ -27,6 +27,8 @@ internal sealed class ContractFile
         "N-THUMBS-ARRAY",
         "N-PREVIEW",
         "N-DESCRIPTOR",
+        "N-PROOF",
+        "N-VERIFY",
         "N-DURATION-MS",
     ];
 
