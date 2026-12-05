@@ -129,6 +129,27 @@ await client.Documents.DeleteAsync(doc.DocumentId);
 
 The presigned URL has a ~15-minute TTL. If `DownloadPdfAsync` throws `PoliPageDownloadException`, call `Documents.GetAsync(id)` to refresh and retry.
 
+### Document integrity
+
+Poli Page records the SHA-256 of every PDF it generates. `DocumentDescriptor.Sha256` carries it (`null` for a document with no recorded hash, and for a descriptor from an API older than 0.19).
+
+```csharp
+// The proof of a document's generation, and the same payload signed by Poli Page
+DocumentProofResult result = await client.Documents.ProofAsync(doc.DocumentId);
+Console.WriteLine(result.Proof.Hashes.PdfSha256);
+Console.WriteLine(result.Jws); // compact JWS (ES256)
+
+// Which documents of yours produced this PDF? The file is hashed locally and never uploaded.
+VerifyResult found = await client.Documents.VerifyFileAsync("invoice.pdf");
+foreach (IntegrityMatch match in found.Matches)
+    Console.WriteLine($"{match.DocumentId} ({match.State})");
+```
+
+- `ProofAsync(id)` also answers for a deleted or expired document: `Proof.Document.State` is `available`, `deleted` or `expired`. A document with no recorded hash throws `PoliPageNotFoundException` with `PROOF_NOT_AVAILABLE`.
+- The SDK does not verify the signature. To verify it offline, fetch `/.well-known/jwks.json` from the API and check `Jws` with a JOSE library.
+- `VerifyAsync(sha256)` sends a hash as given; `VerifyBytesAsync(bytes)` and `VerifyFileAsync(path)` hash locally first. No match is an empty `Matches` list, never an error. The API answers a hash that is not 64 lowercase hexadecimal characters with `400 VALIDATION_ERROR`.
+- `VerifyFileAsync` reads the file as a stream, in chunks, and only a regular file: a directory, a FIFO or a missing path throws `PoliPageException` with `Code == PoliPageErrorCode.IoError` (`Failed to read file: <reason>`), and no request is sent.
+
 ## Authentication & environments
 
 An API key belongs to exactly one environment of your organization, and its text names that environment: a key is `pp_{env}_{32 lowercase hex}`, matching
@@ -159,6 +180,10 @@ Standard and service keys share this one format. Pass the key through `PoliPageC
 | `client.Documents.GetAsync(id, ct)`                          | `Task<DocumentDescriptor>`         | Retrieve a stored document |
 | `client.Documents.PreviewAsync(id, ct)`                      | `Task<DocumentPreviewResult>`      | Stored document's paginated HTML |
 | `client.Documents.ThumbnailsAsync(id, options?, ct)`         | `Task<IReadOnlyList<Thumbnail>>`   | Page thumbnails (PNG/JPEG/WebP, base64) |
+| `client.Documents.ProofAsync(id, opts?, ct)`                 | `Task<DocumentProofResult>`        | Proof of a document's generation, and its signed JWS |
+| `client.Documents.VerifyAsync(sha256, opts?, ct)`            | `Task<VerifyResult>`               | Find the documents whose PDF has this SHA-256 |
+| `client.Documents.VerifyBytesAsync(bytes, opts?, ct)`        | `Task<VerifyResult>`               | Hash bytes locally, then `VerifyAsync` |
+| `client.Documents.VerifyFileAsync(path, opts?, ct)`          | `Task<VerifyResult>`               | Hash a file locally (streamed), then `VerifyAsync` |
 | `client.Documents.DeleteAsync(id, ct)`                       | `Task`                             | Soft-delete a stored document (idempotent) |
 | `descriptor.DownloadPdfAsync(ct)`                            | `Task<byte[]>`                     | Fetch bytes from the descriptor's presigned URL |
 | `PoliPageClient.RenderToFileAsync(input, path, opts?, ct)`   | `Task`                             | Render and stream to disk; the file changes only once the PDF is complete |
@@ -230,7 +255,7 @@ Exception hierarchy:
 
 - `PoliPageException` — base type, thrown on any API failure.
 - `PoliPageAuthException` — 401 / 403. Covers `MissingApiKey`, `InvalidApiKey`, `ApiKeyExpired`, `Forbidden`, `ProjectOutOfScope`, `ProjectRoleRequired`, `ProjectAccessRequiresPro`, `OrganizationPaymentGrace`, `EnvironmentProtected`, `ThumbnailsNotAvailable`.
-- `PoliPageNotFoundException` — 404. Covers `ProjectNotFound`, `ProjectNotInEnvironment`, `TemplateNotFound`, `DocumentNotFound`, `NotFound`.
+- `PoliPageNotFoundException` — 404. Covers `ProjectNotFound`, `ProjectNotInEnvironment`, `TemplateNotFound`, `DocumentNotFound`, `ProofNotAvailable`, `NotFound`.
 - `PoliPageGoneException` — 410 `DocumentGone`. The document has been deleted.
 - `PoliPageValidationException` — 400 / 422. Bad input payload, or a template that fails (`TemplateError`) or holds an injection attempt (`TemplateUnsafe`).
 - `PoliPageRateLimitException` — 429 (`RateLimitExceeded`, `QuotaExceeded`, `OverageCapExceeded`). Exposes `RetryAfter`. Only `RateLimitExceeded` is retried.
@@ -238,7 +263,7 @@ Exception hierarchy:
 - `PoliPageDownloadException` — presigned URL fetch failed (`DownloadFailed`): the storage status (commonly 403 for an expired URL), or none for a network failure (`Failed to download PDF: network error`) or a timeout (`Failed to download PDF: timeout`). Never retried.
 - `PoliPageInvalidResponseException` — the API answered a 2xx whose body is not JSON (`InvalidResponse`, `Invalid response: HTTP <status> body is not JSON`), usually a proxy or a captive portal in between. `StatusCode` is that 2xx; `ToPayload()` answers 502. Never retried.
 
-`RenderToFileAsync` throws a base `PoliPageException` with `Code == PoliPageErrorCode.IoError` (`Failed to write PDF: <reason>`, the file system's exception as `InnerException`) when it cannot write the file, and leaves the target as it was on any failure.
+`RenderToFileAsync` throws a base `PoliPageException` with `Code == PoliPageErrorCode.IoError` (`Failed to write PDF: <reason>`, the file system's exception as `InnerException`) when it cannot write the file, and leaves the target as it was on any failure. `Documents.VerifyFileAsync` throws the same code (`Failed to read file: <reason>`) when it cannot read its input, before any request.
 
 Every subclass exposes the same `Code`, `StatusCode`, `Message`, and `RequestId` properties as the base type. Use `ex.Code` against the `PoliPageErrorCode` constants for fine-grained branching when the subclass is too coarse.
 

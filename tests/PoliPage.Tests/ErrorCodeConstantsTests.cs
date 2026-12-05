@@ -41,6 +41,18 @@ public sealed class ErrorCodeConstantsTests
         PoliPageErrorCode.QuotaExceeded.Should().Be("QUOTA_EXCEEDED");
     }
 
+    [Fact]
+    public void Has_ProofNotAvailable_with_canonical_wire_value()
+    {
+        PoliPageErrorCode.ProofNotAvailable.Should().Be("PROOF_NOT_AVAILABLE");
+    }
+
+    [Fact]
+    public void Has_ProofSigningUnavailable_with_canonical_wire_value()
+    {
+        PoliPageErrorCode.ProofSigningUnavailable.Should().Be("PROOF_SIGNING_UNAVAILABLE");
+    }
+
     // ------------------------------------------------------------------ //
     // 8b — validation codes
     // ------------------------------------------------------------------ //
@@ -144,6 +156,8 @@ public sealed class ErrorCodeConstantsTests
             ["RenderBodyTooLarge"] = "RENDER_BODY_TOO_LARGE",
             ["DocumentTooLarge"] = "DOCUMENT_TOO_LARGE",
             ["RenderTimeout"] = "RENDER_TIMEOUT",
+            ["ProofNotAvailable"] = "PROOF_NOT_AVAILABLE",
+            ["ProofSigningUnavailable"] = "PROOF_SIGNING_UNAVAILABLE",
             // SDK codes
             ["InvalidOptions"] = "invalid_options",
             ["NetworkError"] = "network_error",

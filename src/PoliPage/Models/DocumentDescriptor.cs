@@ -64,6 +64,14 @@ public sealed record DocumentDescriptor
     /// <summary>Size of the rendered document on disk in bytes.</summary>
     [JsonPropertyName("sizeBytes")] public required long SizeBytes { get; init; }
 
+    /// <summary>
+    /// SHA-256 of the rendered PDF, 64 lowercase hexadecimal characters. <see langword="null"/>
+    /// when the document has no recorded hash, and for a descriptor from an API older than 0.19,
+    /// which does not send it. Pass it to <see cref="Documents.VerifyAsync"/> or compare it with
+    /// <see cref="DocumentProofHashes.PdfSha256"/>.
+    /// </summary>
+    [JsonPropertyName("sha256")] public string? Sha256 { get; init; }
+
     /// <summary>Server timestamp when the document was rendered and stored.</summary>
     [JsonPropertyName("createdAt")] public required DateTimeOffset CreatedAt { get; init; }
 

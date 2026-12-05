@@ -25,6 +25,8 @@ public sealed class InvalidResponseTests
         "render.pdfStream",
         "documents.get",
         "documents.thumbnails",
+        "documents.proof",
+        "documents.verify",
     };
 
     [Theory]
@@ -146,6 +148,12 @@ public sealed class InvalidResponseTests
                 break;
             case "documents.thumbnails":
                 await client.Documents.ThumbnailsAsync("doc_abc123");
+                break;
+            case "documents.proof":
+                await client.Documents.ProofAsync("doc_abc123");
+                break;
+            case "documents.verify":
+                await client.Documents.VerifyAsync("0000000000000000000000000000000000000000000000000000000000000000");
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(call), call, "unknown call");

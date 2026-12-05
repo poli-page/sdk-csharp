@@ -293,6 +293,20 @@ internal static partial class ContractCaseRunner
                     return async ct => Descriptor(await client.Documents.GetAsync(id, cancellationToken: ct));
                 }
 
+            case "documents.proof":
+                {
+                    ArgCount(args, 1, 1);
+                    var id = Arg<string>(args, 0);
+                    return async ct => ProofAnswer(await client.Documents.ProofAsync(id, cancellationToken: ct));
+                }
+
+            case "documents.verify":
+                {
+                    ArgCount(args, 1, 1);
+                    var sha256 = Arg<string>(args, 0);
+                    return async ct => VerifyAnswer(await client.Documents.VerifyAsync(sha256, cancellationToken: ct));
+                }
+
             case "documents.preview":
                 {
                     ArgCount(args, 1, 1);
@@ -391,6 +405,60 @@ internal static partial class ContractCaseRunner
             ["metadata"] = JsonSerializer.SerializeToNode(d.Metadata),
             ["presignedPdfUrl"] = d.PresignedPdfUrl,
             ["expiresAt"] = Instant(d.ExpiresAt),
+            ["sha256"] = d.Sha256,
+        };
+
+    /// <summary>
+    /// N-PROOF: <c>{ proof, jws }</c> with the fields of sdk-specification.md §7.7 only, the
+    /// instant written back as the contract writes it.
+    /// </summary>
+    private static JsonObject ProofAnswer(DocumentProofResult r)
+        => new()
+        {
+            ["proof"] = new JsonObject
+            {
+                ["iss"] = r.Proof.Iss,
+                ["iat"] = r.Proof.Iat,
+                ["type"] = r.Proof.Type,
+                ["version"] = r.Proof.Version,
+                ["document"] = new JsonObject
+                {
+                    ["id"] = r.Proof.Document.Id,
+                    ["organizationId"] = r.Proof.Document.OrganizationId,
+                    ["projectId"] = r.Proof.Document.ProjectId,
+                    ["projectSlug"] = r.Proof.Document.ProjectSlug,
+                    ["templateSlug"] = r.Proof.Document.TemplateSlug,
+                    ["environment"] = r.Proof.Document.Environment,
+                    ["createdAt"] = Instant(r.Proof.Document.CreatedAt),
+                    ["pageCount"] = r.Proof.Document.PageCount,
+                    ["sizeBytes"] = r.Proof.Document.SizeBytes,
+                    ["format"] = r.Proof.Document.Format,
+                    ["state"] = r.Proof.Document.State,
+                },
+                ["hashes"] = new JsonObject
+                {
+                    ["pdfSha256"] = r.Proof.Hashes.PdfSha256,
+                    ["dataSha256"] = r.Proof.Hashes.DataSha256,
+                    ["bundleHash"] = r.Proof.Hashes.BundleHash,
+                },
+                ["engineVersion"] = r.Proof.EngineVersion,
+            },
+            ["jws"] = r.Jws,
+        };
+
+    /// <summary>N-VERIFY: <c>{ matches }</c>, each match with the fields of sdk-specification.md §7.8 only.</summary>
+    private static JsonObject VerifyAnswer(VerifyResult r)
+        => new()
+        {
+            ["matches"] = new JsonArray([.. r.Matches.Select(m => (JsonNode)new JsonObject
+            {
+                ["documentId"] = m.DocumentId,
+                ["projectSlug"] = m.ProjectSlug,
+                ["templateSlug"] = m.TemplateSlug,
+                ["environment"] = m.Environment,
+                ["createdAt"] = Instant(m.CreatedAt),
+                ["state"] = m.State,
+            })]),
         };
 
     private static string Instant(DateTimeOffset at)

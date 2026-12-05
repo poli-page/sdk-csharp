@@ -43,6 +43,19 @@ internal static class TargetFileCheck
             throw new UnauthorizedAccessException($"Access to the path '{targetPath}' is denied.");
     }
 
+    /// <summary>
+    /// Throws an <see cref="IOException"/> when <paramref name="path"/> is not a regular file
+    /// (a directory, a FIFO, a device or a socket), judged from its attributes before anything
+    /// opens it, links followed: opening a FIFO to ask would block until a writer comes, and
+    /// no cancellation can end that wait. A missing path throws the runtime's own
+    /// <see cref="FileNotFoundException"/> or <see cref="DirectoryNotFoundException"/>.
+    /// </summary>
+    internal static void EnsureRegularFile(string path)
+    {
+        if (!Inspect(path).IsRegular)
+            throw new IOException($"{path}: not a regular file");
+    }
+
     private static (bool IsRegular, bool IsWritable) Inspect(string path)
     {
         if (!OperatingSystem.IsWindows() && Native.TryStat(path, out var status))

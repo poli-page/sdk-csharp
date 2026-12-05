@@ -41,6 +41,29 @@ public sealed class SandboxRenderTests
 
     [SandboxFact]
     [Trait("Category", "Integration")]
+    public async Task ProofAsync_matches_the_render_and_VerifyBytesAsync_finds_the_document()
+    {
+        using var client = Sandbox.CreateClient();
+
+        var doc = await client.Render.DocumentAsync(Sandbox.Welcome);
+        doc.Sha256.Should().NotBeNullOrEmpty();
+
+        var proof = await client.Documents.ProofAsync(doc.DocumentId);
+        proof.Proof.Hashes.PdfSha256.Should().Be(doc.Sha256);
+        proof.Jws.Split('.').Should().HaveCount(3, "a compact JWS has three dot-separated parts");
+
+        var pdf = await doc.DownloadPdfAsync();
+        var verified = await client.Documents.VerifyBytesAsync(pdf);
+        verified.Matches.Should().Contain(m => m.DocumentId == doc.DocumentId);
+
+        var none = await client.Documents.VerifyAsync(new string('0', 64));
+        none.Matches.Should().BeEmpty();
+
+        await client.Documents.DeleteAsync(doc.DocumentId);
+    }
+
+    [SandboxFact]
+    [Trait("Category", "Integration")]
     public async Task PdfAsync_of_a_missing_template_throws_TEMPLATE_NOT_FOUND()
     {
         using var client = Sandbox.CreateClient();

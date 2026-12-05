@@ -73,7 +73,15 @@ internal static class SdkErrors
         => new(PoliPageErrorCode.IoError, statusCode: 0, "Failed to write PDF: " + inner.Message, requestId: null, inner);
 
     /// <summary>
-    /// The file system failures of <see cref="PoliPageClient.RenderToFileAsync"/>: an I/O
+    /// <see cref="Documents.VerifyFileAsync"/> could not read the file: the message carries the
+    /// file system's own text, and <paramref name="inner"/> is that error.
+    /// </summary>
+    internal static PoliPageException IoReadError(Exception inner)
+        => new(PoliPageErrorCode.IoError, statusCode: 0, "Failed to read file: " + inner.Message, requestId: null, inner);
+
+    /// <summary>
+    /// The file system failures of <see cref="PoliPageClient.RenderToFileAsync"/> and
+    /// <see cref="Documents.VerifyFileAsync"/>: an I/O
     /// error (a missing directory, a full disk, a file in use), a denied access, or a path the
     /// platform does not support.
     /// </summary>

@@ -1,5 +1,7 @@
+using System.Text;
 using System.Text.Json;
 using FluentAssertions;
+using PoliPage.Tests.Contract;
 using WireMock.RequestBuilders;
 using WireMock.ResponseBuilders;
 using WireMock.Server;
@@ -491,5 +493,323 @@ public sealed class DocumentsTests
         var act = async () => await harness.Client.Documents.ThumbnailsAsync(null!, new ThumbnailOptions());
 
         await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("documentId");
+    }
+
+    // ------------------------------------------------------------------ //
+    // Document integrity: ProofAsync, VerifyAsync, VerifyBytesAsync, VerifyFileAsync
+    // ------------------------------------------------------------------ //
+
+    private const string AbcSha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    private const string EmptySha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+
+    private const string MatchesJson = """
+        {"matches":[{"documentId":"doc_abc123","projectSlug":"billing","templateSlug":null,
+        "environment":"sandbox","createdAt":"2026-09-29T09:45:22.000Z","state":"available"}]}
+        """;
+
+    private const string ProofJson = """
+        {"proof":{"iss":"https://api.poli.page","iat":1790000000,"type":"poli-page.document-proof","version":1,
+        "document":{"id":"doc_abc123","organizationId":"org_xyz","projectId":null,"projectSlug":"billing",
+        "templateSlug":null,"environment":"sandbox","createdAt":"2026-09-29T09:45:22.000Z","pageCount":2,
+        "sizeBytes":38421,"format":"A4","state":"available"},
+        "hashes":{"pdfSha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "dataSha256":null,"bundleHash":null},"engineVersion":null},
+        "jws":"aaa.bbb.ccc"}
+        """;
+
+    private static string BodyOf(RecordedRequest request) => Encoding.UTF8.GetString(request.Body);
+
+    private static string ExpectedBody(string sha256) => "{\"sha256\":\"" + sha256 + "\"}";
+
+    [Fact]
+    public async Task VerifyBytesAsync_of_abc_sends_its_SHA256()
+    {
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, MatchesJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var result = await client.Documents.VerifyBytesAsync(Encoding.ASCII.GetBytes("abc"));
+
+        server.Requests.Should().ContainSingle();
+        server.Requests[0].Method.Should().Be("POST");
+        server.Requests[0].Target.Should().Be("/v1/integrity/verify");
+        BodyOf(server.Requests[0]).Should().Be(ExpectedBody(AbcSha256));
+        result.Matches.Should().ContainSingle().Which.DocumentId.Should().Be("doc_abc123");
+    }
+
+    [Fact]
+    public async Task VerifyBytesAsync_of_zero_bytes_sends_the_SHA256_of_the_empty_input()
+    {
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, "{\"matches\":[]}")]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var result = await client.Documents.VerifyBytesAsync(ReadOnlyMemory<byte>.Empty);
+
+        BodyOf(server.Requests.Single()).Should().Be(ExpectedBody(EmptySha256));
+        result.Matches.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task VerifyBytesAsync_hashes_only_the_slice_it_is_given()
+    {
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, "{\"matches\":[]}")]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+        var buffer = Encoding.ASCII.GetBytes("xxabcxx");
+
+        await client.Documents.VerifyBytesAsync(buffer.AsMemory(2, 3));
+
+        BodyOf(server.Requests.Single()).Should().Be(ExpectedBody(AbcSha256), "the bytes around the slice are not part of it");
+    }
+
+    [Fact]
+    public async Task VerifyAsync_sends_the_hash_as_given_and_a_POST_idempotency_key()
+    {
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, "{\"matches\":[]}")]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        await client.Documents.VerifyAsync("ABC");
+
+        BodyOf(server.Requests.Single()).Should().Be(ExpectedBody("ABC"), "the API validates the hash, not the SDK");
+        server.Requests[0].Header("Idempotency-Key").Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task VerifyAsync_returns_the_matches_and_keeps_a_state_it_does_not_know()
+    {
+        var json = MatchesJson.Replace("\"available\"", "\"sealed\"", StringComparison.Ordinal);
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, json)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var result = await client.Documents.VerifyAsync(AbcSha256);
+
+        var match = result.Matches.Should().ContainSingle().Which;
+        match.State.Should().Be("sealed");
+        match.ProjectSlug.Should().Be("billing");
+        match.TemplateSlug.Should().BeNull();
+        match.Environment.Should().Be("sandbox");
+        match.CreatedAt.Should().Be(DateTimeOffset.Parse("2026-09-29T09:45:22Z", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task VerifyAsync_throws_ArgumentNullException_on_null_hash()
+    {
+        using var harness = StartHarness();
+
+        var act = async () => await harness.Client.Documents.VerifyAsync(null!);
+
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("sha256");
+    }
+
+    [Fact]
+    public async Task ProofAsync_gets_the_proof_with_the_id_in_one_path_segment_and_no_idempotency_key()
+    {
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, ProofJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var result = await client.Documents.ProofAsync("doc a/b");
+
+        server.Requests.Should().ContainSingle();
+        server.Requests[0].Method.Should().Be("GET");
+        server.Requests[0].Target.Should().Be("/v1/documents/doc%20a%2Fb/proof");
+        server.Requests[0].Header("Idempotency-Key").Should().BeNull();
+        result.Jws.Should().Be("aaa.bbb.ccc");
+        result.Proof.Iss.Should().Be("https://api.poli.page");
+        result.Proof.Iat.Should().Be(1790000000);
+        result.Proof.Type.Should().Be("poli-page.document-proof");
+        result.Proof.Version.Should().Be(1);
+        result.Proof.EngineVersion.Should().BeNull();
+        result.Proof.Document.Id.Should().Be("doc_abc123");
+        result.Proof.Document.ProjectId.Should().BeNull();
+        result.Proof.Document.PageCount.Should().Be(2);
+        result.Proof.Document.SizeBytes.Should().Be(38421);
+        result.Proof.Document.State.Should().Be("available");
+        result.Proof.Hashes.PdfSha256.Should().Be(AbcSha256);
+        result.Proof.Hashes.DataSha256.Should().BeNull();
+        result.Proof.Hashes.BundleHash.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ProofAsync_reads_a_later_proof_with_an_unknown_field_state_and_version()
+    {
+        var json = ProofJson
+            .Replace("\"version\":1", "\"version\":2,\"seal\":{\"ref\":\"x\"}", StringComparison.Ordinal)
+            .Replace("\"available\"", "\"sealed\"", StringComparison.Ordinal);
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, json)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var result = await client.Documents.ProofAsync("doc_abc123");
+
+        result.Proof.Version.Should().Be(2);
+        result.Proof.Document.State.Should().Be("sealed");
+    }
+
+    [Fact]
+    public async Task ProofAsync_on_a_200_that_is_not_JSON_is_invalid_response()
+    {
+        var notJson = new MockStep(200, [new("Content-Type", "text/plain")], Encoding.UTF8.GetBytes("not json"), null);
+        await using var server = new MockServer(_ => [notJson]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var act = () => client.Documents.ProofAsync("doc_abc123");
+
+        var thrown = await act.Should().ThrowAsync<PoliPageInvalidResponseException>();
+        thrown.Which.Code.Should().Be(PoliPageErrorCode.InvalidResponse);
+        thrown.Which.IsRetryable().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ProofAsync_throws_ArgumentNullException_on_null_id()
+    {
+        using var harness = StartHarness();
+
+        var act = async () => await harness.Client.Documents.ProofAsync(null!);
+
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("documentId");
+    }
+
+    private static void ShouldBeReadError(PoliPageException error)
+    {
+        error.Code.Should().Be(PoliPageErrorCode.IoError);
+        error.Message.Should().StartWith("Failed to read file: ");
+        error.InnerException.Should().NotBeNull();
+        error.Message.Should().Be("Failed to read file: " + error.InnerException!.Message);
+        error.StatusCode.Should().Be(0);
+        error.RequestId.Should().BeNull();
+        error.IsRetryable().Should().BeFalse();
+        error.ToPayload().Status.Should().BeNull();
+    }
+
+    private sealed class TempDirectory : IDisposable
+    {
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"polipage-verify-file-{Guid.NewGuid():N}");
+
+        public TempDirectory() => Directory.CreateDirectory(Path);
+
+        public void Dispose() => Directory.Delete(Path, recursive: true);
+    }
+
+    [Fact]
+    public async Task VerifyFileAsync_sends_the_SHA256_of_the_file_and_returns_the_matches()
+    {
+        using var directory = new TempDirectory();
+        var path = Path.Combine(directory.Path, "abc.pdf");
+        await File.WriteAllBytesAsync(path, Encoding.ASCII.GetBytes("abc"));
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, MatchesJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var result = await client.Documents.VerifyFileAsync(path);
+
+        server.Requests.Should().ContainSingle();
+        BodyOf(server.Requests[0]).Should().Be(ExpectedBody(AbcSha256));
+        result.Matches.Should().ContainSingle().Which.DocumentId.Should().Be("doc_abc123");
+    }
+
+    [Fact]
+    public async Task VerifyFileAsync_of_a_missing_path_is_io_error_and_sends_no_request()
+    {
+        using var directory = new TempDirectory();
+        var path = Path.Combine(directory.Path, "missing.pdf");
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, MatchesJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var act = () => client.Documents.VerifyFileAsync(path);
+
+        var thrown = await act.Should().ThrowAsync<PoliPageException>();
+        ShouldBeReadError(thrown.Which);
+        thrown.Which.InnerException.Should().BeAssignableTo<IOException>();
+        server.Requests.Should().BeEmpty("a file that cannot be read costs no request");
+    }
+
+    [Fact]
+    public async Task VerifyFileAsync_of_a_directory_is_io_error_not_a_regular_file_and_sends_no_request()
+    {
+        using var directory = new TempDirectory();
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, MatchesJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        var act = () => client.Documents.VerifyFileAsync(directory.Path);
+
+        var thrown = await act.Should().ThrowAsync<PoliPageException>();
+        ShouldBeReadError(thrown.Which);
+        thrown.Which.Message.Should().Be($"Failed to read file: {directory.Path}: not a regular file");
+        server.Requests.Should().BeEmpty();
+    }
+
+    [UnixFact]
+    public async Task VerifyFileAsync_of_a_FIFO_is_io_error_at_once_and_is_never_opened()
+    {
+        using var directory = new TempDirectory();
+        var fifo = Path.Combine(directory.Path, "pipe.pdf");
+        using (var mkfifo = System.Diagnostics.Process.Start("mkfifo", [fifo])!)
+        {
+            await mkfifo.WaitForExitAsync();
+            mkfifo.ExitCode.Should().Be(0, "mkfifo creates the FIFO");
+        }
+
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, MatchesJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        // Opening a FIFO with no writer blocks: a hang fails the test instead of the run.
+        var act = () => client.Documents.VerifyFileAsync(fifo).WaitAsync(TimeSpan.FromSeconds(10));
+
+        var thrown = await act.Should().ThrowAsync<PoliPageException>();
+        ShouldBeReadError(thrown.Which);
+        thrown.Which.Message.Should().Be($"Failed to read file: {fifo}: not a regular file");
+        server.Requests.Should().BeEmpty();
+    }
+
+    [UnixFact]
+    public async Task VerifyFileAsync_follows_a_symbolic_link_to_a_regular_file()
+    {
+        using var directory = new TempDirectory();
+        var target = Path.Combine(directory.Path, "abc.pdf");
+        var link = Path.Combine(directory.Path, "link.pdf");
+        await File.WriteAllBytesAsync(target, Encoding.ASCII.GetBytes("abc"));
+        File.CreateSymbolicLink(link, target);
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, MatchesJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+
+        await client.Documents.VerifyFileAsync(link);
+
+        BodyOf(server.Requests.Single()).Should().Be(ExpectedBody(AbcSha256));
+    }
+
+    [Fact]
+    public async Task VerifyFileAsync_with_a_cancelled_token_is_aborted_and_sends_no_request()
+    {
+        using var directory = new TempDirectory();
+        var path = Path.Combine(directory.Path, "abc.pdf");
+        await File.WriteAllBytesAsync(path, Encoding.ASCII.GetBytes("abc"));
+        await using var server = new MockServer(_ => [TransportTestSupport.JsonAnswer(200, MatchesJson)]);
+        using var client = new PoliPageClient(TransportTestSupport.Options(server));
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        var act = () => client.Documents.VerifyFileAsync(path, cancellationToken: cts.Token);
+
+        var thrown = await act.Should().ThrowAsync<PoliPageException>();
+        thrown.Which.Code.Should().Be(PoliPageErrorCode.Aborted);
+        server.Requests.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task VerifyFileAsync_refuses_an_empty_path(string emptyPath)
+    {
+        using var harness = StartHarness();
+
+        var act = async () => await harness.Client.Documents.VerifyFileAsync(emptyPath);
+
+        await act.Should().ThrowAsync<ArgumentException>().WithParameterName("path");
+    }
+
+    [Fact]
+    public async Task VerifyFileAsync_throws_ArgumentNullException_on_null_path()
+    {
+        using var harness = StartHarness();
+
+        var act = async () => await harness.Client.Documents.VerifyFileAsync(null!);
+
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("path");
     }
 }
