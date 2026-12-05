@@ -24,7 +24,7 @@ Or add the reference directly to your `.csproj`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="PoliPage" Version="0.18.0" />
+  <PackageReference Include="PoliPage" Version="0.19.0" />
 </ItemGroup>
 ```
 

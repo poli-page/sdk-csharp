@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-05
+
 ### Added
 
 - `DocumentDescriptor.Sha256`: the SHA-256 of the rendered PDF. It is `null` for a
@@ -28,10 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- CI and the Release workflow pin the API contract v0.19.0-dev.2
+- CI and the Release workflow pin the API contract v0.19.0
   ([poli-page/api-contract](https://github.com/poli-page/api-contract)), which
-  lists the proof and verify calls and `sha256` on the descriptor. The pin moves
-  to the stable v0.19.0 tag before the release.
+  lists the proof and verify calls and `sha256` on the descriptor.
 
 ## [0.18.0] - 2026-12-04
 
@@ -454,7 +455,8 @@ First public release of the Poli Page .NET SDK. Targets `net8.0` and
 - Deterministic build, embedded symbols (PDBs inside the assembly), and
   Source Link via `Microsoft.SourceLink.GitHub`.
 
-[Unreleased]: https://github.com/poli-page/sdk-csharp/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/poli-page/sdk-csharp/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/poli-page/sdk-csharp/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/poli-page/sdk-csharp/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/poli-page/sdk-csharp/compare/v0.15.0...v0.17.0
 [0.15.0]: https://github.com/poli-page/sdk-csharp/compare/v0.13.0...v0.15.0
