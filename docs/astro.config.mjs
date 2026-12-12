@@ -28,13 +28,16 @@ const lint = [enforcePageShape, canonicalSlugs];
 // it here instead of editing the vendored copy.
 PROFILES.sdk.requiredPages = PROFILES.sdk.requiredPages.filter((page) => page !== 'index.mdx');
 
+// The site's base path; the `/` redirect below has to carry it too.
+const base = '/sdk-csharp';
+
 // Run `astro build` from this folder (`npm run build` in docs/): the preset
 // and the lint read the pages from the working directory.
 export default defineConfig({
   site: 'https://poli-page.github.io',
-  base: '/sdk-csharp',
+  base,
   // The site has no home page: `/` goes to the Install page.
-  redirects: { '/': '/sdk-csharp/getting-started/install/' },
+  redirects: { '/': `${base}/getting-started/install/` },
   vite: {
     resolve: {
       alias: { '@preset': presetRoot },
