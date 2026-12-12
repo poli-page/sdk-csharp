@@ -209,7 +209,7 @@ public sealed class Documents
     }
 
     /// <summary>
-    /// Retrieves the proof of a document's generation: the recorded hashes and the same
+    /// Retrieves the proof of a document's generation, the recorded hashes and the same
     /// payload signed by Poli Page. Unlike the other document calls it also answers for a
     /// deleted or expired document: <c>Proof.Document.State</c> is <c>available</c>,
     /// <c>deleted</c> or <c>expired</c>.
@@ -267,7 +267,7 @@ public sealed class Documents
     }
 
     /// <summary>
-    /// Finds the documents whose PDF has this SHA-256: those of the key's organisation,
+    /// Finds the documents whose PDF has this SHA-256, those of the key's organisation,
     /// environment and project scope, newest first. No match is an empty list, never an error.
     /// </summary>
     /// <remarks>

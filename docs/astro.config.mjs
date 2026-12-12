@@ -8,7 +8,9 @@ import {
   polipagePreset,
   enforcePageShape,
   canonicalSlugs,
+  PROFILES,
 } from './src/preset/index.js';
+import { withTheme } from './src/preset/theme/with-theme.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
 // sdk-docs-preset reference repo; see docs/src/preset/README.md.
@@ -21,11 +23,18 @@ const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
 const lint = [enforcePageShape, canonicalSlugs];
 
+// This site has no home page: `/` redirects to the Install page. The vendored
+// preset still lists `index.mdx` as a required page of the SDK profile, so drop
+// it here instead of editing the vendored copy.
+PROFILES.sdk.requiredPages = PROFILES.sdk.requiredPages.filter((page) => page !== 'index.mdx');
+
 // Run `astro build` from this folder (`npm run build` in docs/): the preset
 // and the lint read the pages from the working directory.
 export default defineConfig({
   site: 'https://poli-page.github.io',
   base: '/sdk-csharp',
+  // The site has no home page: `/` goes to the Install page.
+  redirects: { '/': '/sdk-csharp/getting-started/install/' },
   vite: {
     resolve: {
       alias: { '@preset': presetRoot },
@@ -36,14 +45,16 @@ export default defineConfig({
   },
   integrations: [
     starlight(
-      polipagePreset({
-        language: 'csharp',
-        repo: 'poli-page/sdk-csharp',
-        package: { kind: 'nuget', name: 'PoliPage' },
-        minRuntime: 'net8.0',
-      }),
+      withTheme(
+        polipagePreset({
+          language: 'csharp',
+          repo: 'poli-page/sdk-csharp',
+          package: { kind: 'nuget', name: 'PoliPage' },
+          minRuntime: 'net8.0',
+        }),
+      ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, remarkPlugins: lint }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });
