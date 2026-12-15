@@ -1,85 +1,73 @@
-version: 2
+# Dependabot: bump only when forced, by the smallest step (same policy as
+# poli-page/poli-page .github/dependabot.yml, agreed 2026-12-15).
+#
+# - Version updates only for our own packages (`allow` below: the SDK, the API
+#   contract action). A newer third-party release alone opens nothing.
+# - Security updates still open for every dependency, at the lowest fixed
+#   version, grouped per ecosystem (`applies-to: security-updates`).
+# - End of support or a named need: add that dependency to the entry's `allow`
+#   with an `ignore` cap just above the target (e.g. `versions: ['>=3']`), let
+#   Dependabot open the PR, then remove both once it merges.
+# - Never `open-pull-requests-limit: 0`: it suppressed security PRs in
+#   poli-page/poli-page.
 
+version: 2
 updates:
   - package-ecosystem: nuget
-    directory: "/"
+    directory: /
     schedule:
       interval: weekly
       day: monday
-      time: "07:00"
-      timezone: "Europe/Paris"
-    open-pull-requests-limit: 5
-    groups:
-      microsoft-extensions:
-        patterns:
-          - "Microsoft.Extensions.*"
-      test-deps:
-        patterns:
-          - "xunit*"
-          - "FluentAssertions"
-          - "WireMock.Net"
-          - "Microsoft.NET.Test.Sdk"
-          - "coverlet.*"
-      analyzers:
-        patterns:
-          - "Microsoft.CodeAnalysis.*"
-          - "Meziantou.Analyzer"
-          - "Roslynator.*"
-      # Every other minor and patch bump, in one PR. Last on purpose: Dependabot
-      # puts a dependency in the first group it matches.
-      nuget-minor-and-patch:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
+      time: 07:00
+      timezone: Europe/Paris
     ignore:
-      # FluentAssertions 8.x is commercial (Xceed); we stay on the last MIT-licensed line.
-      - dependency-name: "FluentAssertions"
-        update-types: ["version-update:semver-major"]
-      # The SDK still targets net8.0. Runtime packages 11.x don't support net8.0,
-      # so stay on the 10.x line (serviced until Nov 2028) until net8.0 is dropped.
+      - dependency-name: FluentAssertions
+        update-types:
+          - version-update:semver-major
       - dependency-name: "Microsoft.Extensions.*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "System.Diagnostics.DiagnosticSource"
-        update-types: ["version-update:semver-major"]
-      # SourceLink 11 pulls System.IO.Hashing 11, which doesn't support net8.0 either
-      # (fails the net8.0 build under -warnaserror).
+        update-types:
+          - version-update:semver-major
+      - dependency-name: System.Diagnostics.DiagnosticSource
+        update-types:
+          - version-update:semver-major
       - dependency-name: "Microsoft.SourceLink.*"
-        update-types: ["version-update:semver-major"]
+        update-types:
+          - version-update:semver-major
     commit-message:
-      prefix: "chore(deps)"
-      include: "scope"
-    # Dependabot proposes a release only once it is 3 days old: a hijacked
-    # package is usually caught and pulled within that window. Security
-    # updates are exempt and still arrive at once.
+      prefix: chore(deps)
+      include: scope
     cooldown:
       default-days: 3
-
+    allow:
+      - dependency-name: "*poli-page*"
+      - dependency-name: "*poli_page*"
+      - dependency-name: "*PoliPage*"
+      - dependency-name: "page.poli*"
+    groups:
+      security-nuget:
+        applies-to: security-updates
+        patterns:
+          - "*"
   - package-ecosystem: github-actions
-    directory: "/"
-    # Daily, so a new API contract version arrives as a PR the next day.
+    directory: /
     schedule:
       interval: daily
-      time: "07:00"
-      timezone: "Europe/Paris"
-    # Dependabot waits 3 days after a release by default; exempt the contract.
+      time: 07:00
+      timezone: Europe/Paris
     cooldown:
       default-days: 3
       exclude:
-        - "poli-page/api-contract"
-    open-pull-requests-limit: 3
+        - poli-page/api-contract
+    commit-message:
+      prefix: chore(ci)
+      include: scope
+    allow:
+      - dependency-name: "poli-page/*"
     groups:
-      # init and analyze are two halves of the same action: bumping them in
-      # separate PRs makes analyze reject the config init wrote.
-      codeql:
-        patterns:
-          - "github/codeql-action*"
-      # The API contract alone: its PR's CI shows what the API change breaks.
       api-contract:
         patterns:
-          - "poli-page/api-contract"
-    commit-message:
-      prefix: "chore(ci)"
-      include: "scope"
+          - poli-page/api-contract
+      security-github-actions:
+        applies-to: security-updates
+        patterns:
+          - "*"
