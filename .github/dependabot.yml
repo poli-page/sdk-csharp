@@ -20,7 +20,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-      time: 07:00
+      time: "07:00"
       timezone: Europe/Paris
     ignore:
       - dependency-name: "*"
@@ -54,7 +54,7 @@ updates:
     directory: /
     schedule:
       interval: daily
-      time: 07:00
+      time: "07:00"
       timezone: Europe/Paris
     cooldown:
       default-days: 3
