@@ -31,8 +31,8 @@ or analyzer violation.
 `tests/PoliPage.Tests/Contract` runs the SDK cases of the Poli Page API
 contract ([poli-page/api-contract](https://github.com/poli-page/api-contract))
 against a local mock server. CI runs them on every leg against the pinned
-version (the `poli-page/api-contract` action in `ci.yml` and `release.yml`);
-Dependabot proposes each new version. Locally, download a `contract.json`
+version (`api-contract.pin`); the auto loop opens an issue for each new
+minor. Locally, download a `contract.json`
 and point `POLI_CONTRACT` at it; without it the suite is skipped:
 
 ```bash
