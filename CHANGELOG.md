@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CI and the Release workflow pin the API contract v0.24.0
+  ([poli-page/api-contract](https://github.com/poli-page/api-contract)). The SDK
+  passes every case of it unchanged: the new `POST /v1/preview` and
+  `POST /v1/projects/:project/uploads` routes and the new publish error codes are
+  not exposed by this SDK, and its contract cases did not change since the pinned
+  v0.22.0.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
