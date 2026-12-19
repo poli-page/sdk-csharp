@@ -58,8 +58,6 @@ updates:
       timezone: Europe/Paris
     cooldown:
       default-days: 3
-      exclude:
-        - poli-page/api-contract
     commit-message:
       prefix: chore(ci)
       include: scope
@@ -70,9 +68,6 @@ updates:
           - version-update:semver-minor
           - version-update:semver-patch
     groups:
-      api-contract:
-        patterns:
-          - poli-page/api-contract
       security-github-actions:
         applies-to: security-updates
         patterns:
