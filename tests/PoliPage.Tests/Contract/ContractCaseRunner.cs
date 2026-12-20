@@ -433,7 +433,7 @@ internal static partial class ContractCaseRunner
                 ["keyType"] = i.Auth.KeyType,
                 ["environment"] = i.Auth.Environment,
                 ["role"] = i.Auth.Role,
-                ["expiresAt"] = i.Auth.ExpiresAt,
+                ["expiresAt"] = i.Auth.ExpiresAt is { } expires ? Instant(expires) : null,
                 ["projects"] = i.Auth.Projects is null ? null : new JsonArray([.. i.Auth.Projects.Select(p => (JsonNode?)JsonValue.Create(p))]),
                 ["serviceAccount"] = i.Auth.ServiceAccount is { } sa
                     ? new JsonObject { ["id"] = sa.Id, ["name"] = sa.Name }

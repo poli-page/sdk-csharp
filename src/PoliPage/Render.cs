@@ -4,7 +4,7 @@ using PoliPage.Internal;
 namespace PoliPage;
 
 /// <summary>
-/// Groups all render operations: PDF bytes, PDF stream, and stored document.
+/// Groups all render operations: PDF bytes, PDF stream, stored document, and HTML preview.
 /// Accessed via <see cref="PoliPageClient.Render"/>.
 /// </summary>
 public sealed class Render
@@ -180,8 +180,8 @@ public sealed class Render
             idempotencyKey,
             options,
             "text/html",
-            cancellationToken,
-            expectsJson: false).ConfigureAwait(false);
+            expectsJson: false,
+            cancellationToken).ConfigureAwait(false);
 
         return await HtmlPreviewReader.ReadAsync(response).ConfigureAwait(false);
     }
@@ -205,6 +205,7 @@ public sealed class Render
             idempotencyKey,
             options,
             "application/json",
+            expectsJson: true,
             cancellationToken).ConfigureAwait(false);
 
         var descriptor = await ParseDescriptorAsync(response).ConfigureAwait(false);

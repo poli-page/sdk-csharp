@@ -44,6 +44,14 @@ var client = new PoliPageClient(new PoliPageClientOptions
 
 The SDK never reads `POLI_PAGE_API_KEY` implicitly — you always pass the key in through `ApiKey`. Passing a `null`, empty, or whitespace value throws `ArgumentException` from the `PoliPageClient` constructor.
 
+## Checking a key
+
+`client.Auth.WhoAmIAsync()` calls `GET /v1/me` and returns the `Identity` of the key: its type, environment, role, expiry and project limits (`Auth`), the key itself (`Key`) and its organization (`Org`). Use it to check a key before a first render; an invalid or expired key throws `PoliPageAuthException`.
+
+```csharp
+Identity identity = await client.Auth.WhoAmIAsync();
+```
+
 ## Example
 
 ```csharp

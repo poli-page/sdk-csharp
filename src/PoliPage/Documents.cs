@@ -191,6 +191,7 @@ public sealed class Documents
             idempotencyKey,
             options,
             "application/json",
+            expectsJson: true,
             cancellationToken).ConfigureAwait(false);
 
         var json = await response.Content.ReadAsStringAsync(CancellationToken.None).ConfigureAwait(false);
@@ -296,6 +297,7 @@ public sealed class Documents
             idempotencyKey,
             options,
             "application/json",
+            expectsJson: true,
             cancellationToken).ConfigureAwait(false);
 
         var json = await response.Content.ReadAsStringAsync(CancellationToken.None).ConfigureAwait(false);

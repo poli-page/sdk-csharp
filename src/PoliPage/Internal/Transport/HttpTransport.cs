@@ -73,8 +73,8 @@ internal sealed class HttpTransport : ITransport
         string idempotencyKey,
         RequestOptions? options,
         string accept,
-        CancellationToken cancellationToken,
-        bool expectsJson = true)
+        bool expectsJson,
+        CancellationToken cancellationToken)
     {
         // Why: Phase 8 will replace this with JsonSerializerContext (source-gen) for full
         // AOT/trim safety. Until then, suppress the IL2026/IL3050 diagnostics — the

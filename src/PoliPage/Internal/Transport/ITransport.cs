@@ -20,8 +20,8 @@ internal interface ITransport
         string idempotencyKey,
         RequestOptions? options,
         string accept,
-        CancellationToken cancellationToken,
-        bool expectsJson = true);
+        bool expectsJson,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Sends a GET request and returns the 2xx response; with <paramref name="expectsJson"/>,

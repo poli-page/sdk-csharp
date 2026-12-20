@@ -51,7 +51,7 @@ public sealed class AuthTests : IDisposable
         identity.Auth.Mode.Should().Be("api-key");
         identity.Auth.KeyType.Should().Be("standard");
         identity.Auth.Environment.Should().Be("sandbox");
-        identity.Auth.ExpiresAt.Should().Be("2027-03-01T00:00:00.000Z");
+        identity.Auth.ExpiresAt.Should().Be(DateTimeOffset.Parse("2027-03-01T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
         identity.Auth.Projects.Should().Equal("billing");
         identity.Auth.ServiceAccount.Should().BeNull();
         identity.Key!.Name.Should().Be("Billing service");
@@ -60,7 +60,7 @@ public sealed class AuthTests : IDisposable
         identity.Org!.Slug.Should().Be("acme");
         identity.Org.LifecycleStatus.Should().Be("active");
         var request = _server.LogEntries.Should().ContainSingle().Subject.RequestMessage!;
-        request.Headers!["Authorization"].Should().ContainSingle("Bearer pp_sandbox_unit");
+        request.Headers!["Authorization"].Should().Equal("Bearer pp_sandbox_unit");
     }
 
     [Fact]

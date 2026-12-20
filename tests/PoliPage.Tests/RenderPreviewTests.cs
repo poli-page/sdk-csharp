@@ -71,7 +71,7 @@ public sealed class RenderPreviewTests : IDisposable
 
         await _client.Render.PreviewAsync(Input, new RequestOptions { IdempotencyKey = "preview-key-1" });
 
-        _server.LogEntries.Single().RequestMessage!.Headers!["Idempotency-Key"].Should().ContainSingle("preview-key-1");
+        _server.LogEntries.Single().RequestMessage!.Headers!["Idempotency-Key"].Should().Equal("preview-key-1");
     }
 
     [Fact]
