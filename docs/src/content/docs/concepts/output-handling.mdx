@@ -70,6 +70,16 @@ byte[] pdf = await doc.DownloadPdfAsync();
 
 `PresignedPdfUrl` has a ~15-minute TTL. If it expires, call `client.Documents.GetAsync(documentId)` to refresh.
 
+`Storage` says how the document is kept: `ephemeral` or `permanent` (the storage policy is set in the dashboard; any other value the API returns is passed through unchanged). An ephemeral document is deleted at `DeleteAfter`, so an application that needs the PDF downloads it right after the render. `DeleteAfter` is `null` for a permanent document. The SDK never compares `DeleteAfter` with its own clock: once the document is deleted, `Documents.GetAsync` throws `PoliPageException` with `Code == PoliPageErrorCode.DocumentGone` (`410`). Both are `null` for a descriptor from an API older than 0.26, which does not send them.
+
+```csharp
+if (doc.Storage == "ephemeral")
+{
+    // Deleted at doc.DeleteAfter: keep a copy now.
+    await File.WriteAllBytesAsync("./invoices/INV-001.pdf", await doc.DownloadPdfAsync());
+}
+```
+
 ## Example
 
 ```csharp

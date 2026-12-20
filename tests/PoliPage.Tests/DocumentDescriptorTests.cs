@@ -146,6 +146,26 @@ public sealed class DocumentDescriptorTests
         d!.ExpiresAt.Should().Be(DateTimeOffset.Parse("2026-06-03T10:15:00Z", System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    [Theory]
+    [InlineData("\"deleteAfter\": \"2026-12-27T10:00:00.000Z\", \"storage\": \"ephemeral\",", "2026-12-27T10:00:00Z", "ephemeral")]
+    [InlineData("\"deleteAfter\": null, \"storage\": \"permanent\",", null, "permanent")]
+    [InlineData("\"deleteAfter\": null, \"storage\": \"cold-archive\",", null, "cold-archive")]
+    [InlineData("", null, null)]
+    public void Deserialise_reads_deleteAfter_and_storage_as_sent(string fields, string? deleteAfter, string? storage)
+    {
+        // Why: storage is an open set (SDK spec §10), so an unknown value is kept as is; an
+        // absent key (an API older than 0.26) reads as null, never an invented default.
+        var json = SampleJson.Replace("\"sizeBytes\": 12345,", "\"sizeBytes\": 12345, " + fields, StringComparison.Ordinal);
+
+#pragma warning disable IL2026, IL3050
+        var d = JsonSerializer.Deserialize<DocumentDescriptor>(json, Options);
+#pragma warning restore IL2026, IL3050
+
+        d!.DeleteAfter.Should().Be(
+            deleteAfter is null ? null : DateTimeOffset.Parse(deleteAfter, System.Globalization.CultureInfo.InvariantCulture));
+        d.Storage.Should().Be(storage);
+    }
+
     [Fact]
     public void Deserialise_tolerates_null_optionals()
     {

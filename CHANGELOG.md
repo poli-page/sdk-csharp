@@ -15,12 +15,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Auth.WhoAmIAsync()`, on the new `client.Auth`: the identity of the client's API key
   (`GET /v1/me`), as an `Identity` with `Auth` (`IdentityAuth`), `Key` (`IdentityKey`) and
   `Org` (`IdentityOrg`). The `user` of a session is not exposed.
+- `DocumentDescriptor.DeleteAfter` (`DateTimeOffset?`) and `DocumentDescriptor.Storage`
+  (`string?`), on the descriptor of `Render.DocumentAsync` and `Documents.GetAsync`: an
+  ephemeral document is deleted at `DeleteAfter` (`null` for a permanent one). `Storage` is an
+  open set (`ephemeral`, `permanent`): an unknown value is passed through unchanged. Both are
+  `null` when the API does not send them. The SDK never compares `DeleteAfter` with its clock;
+  a deleted document is the API's `410 DOCUMENT_GONE`.
 
 ### Changed
 
 - CI and the Release workflow pin the API contract v0.25.0
   ([poli-page/api-contract](https://github.com/poli-page/api-contract)). The SDK
   passes every case of it, including the new `render.preview` and `auth.whoami` cases.
+  `api-contract.pin` now pins the API contract v0.26.0-dev.1, whose document descriptor
+  carries `deleteAfter` and `storage`; the SDK passes every case of it.
   The new error codes they raise (`MISSING_ORG_CONTEXT`, `SESSION_EXPIRED`,
   `ACCOUNT_DELETION_SCHEDULED`, `MFA_ENROLMENT_REQUIRED`, `NOT_A_MEMBER`,
   `CLIENT_VERSION_UNSUPPORTED`) are carried verbatim in `PoliPageException.Code` and mapped

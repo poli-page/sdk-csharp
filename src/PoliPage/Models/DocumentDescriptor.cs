@@ -84,6 +84,21 @@ public sealed record DocumentDescriptor
     /// <summary>Caller-supplied primitive-only metadata, round-tripped from the original render.</summary>
     [JsonPropertyName("metadata")] public RenderMetadata? Metadata { get; init; }
 
+    /// <summary>
+    /// Server timestamp from which the stored document is deleted, for an ephemeral document;
+    /// <see langword="null"/> for a permanent one, and for a descriptor from an API older than
+    /// 0.26, which does not send it. Download the PDF before then. The SDK never compares it
+    /// with its own clock: a deleted document is the API's <c>410 DOCUMENT_GONE</c>.
+    /// </summary>
+    [JsonPropertyName("deleteAfter")] public DateTimeOffset? DeleteAfter { get; init; }
+
+    /// <summary>
+    /// How the document is stored, e.g. <c>ephemeral</c> or <c>permanent</c>. An open set: any
+    /// value the API returns is passed through unchanged. <see langword="null"/> for a descriptor
+    /// from an API older than 0.26, which does not send it.
+    /// </summary>
+    [JsonPropertyName("storage")] public string? Storage { get; init; }
+
     // Why: [JsonIgnore] is load-bearing. Without it, JsonSerializer round-trips drop the
     // closure on null; we'd then re-inject it via `with { Downloader = … }` after parse.
     // External callers cannot set this — `internal init` on a public record.
