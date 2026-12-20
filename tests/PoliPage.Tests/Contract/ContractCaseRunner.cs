@@ -286,6 +286,19 @@ internal static partial class ContractCaseRunner
                     return async ct => Descriptor(await client.Render.DocumentAsync(input, cancellationToken: ct));
                 }
 
+            case "render.preview":
+                {
+                    ArgCount(args, 1, 1);
+                    var input = Arg<RenderInput>(args, 0);
+                    return async ct => PreviewAnswer(await client.Render.PreviewAsync(input, cancellationToken: ct));
+                }
+
+            case "auth.whoami":
+                {
+                    ArgCount(args, 0, 0);
+                    return async ct => IdentityAnswer(await client.Auth.WhoAmIAsync(cancellationToken: ct));
+                }
+
             case "documents.get":
                 {
                     ArgCount(args, 1, 1);
@@ -311,12 +324,7 @@ internal static partial class ContractCaseRunner
                 {
                     ArgCount(args, 1, 1);
                     var id = Arg<string>(args, 0);
-                    return async ct =>
-                    {
-                        var preview = await client.Documents.PreviewAsync(id, cancellationToken: ct);
-                        // N-PREVIEW
-                        return new JsonObject { ["html"] = preview.Html, ["pageCount"] = preview.PageCount };
-                    };
+                    return async ct => PreviewAnswer(await client.Documents.PreviewAsync(id, cancellationToken: ct));
                 }
 
             case "documents.thumbnails":
@@ -406,6 +414,52 @@ internal static partial class ContractCaseRunner
             ["presignedPdfUrl"] = d.PresignedPdfUrl,
             ["expiresAt"] = Instant(d.ExpiresAt),
             ["sha256"] = d.Sha256,
+        };
+
+    /// <summary>N-PREVIEW: <c>{ html, pageCount }</c>.</summary>
+    private static JsonObject PreviewAnswer(DocumentPreviewResult p)
+        => new() { ["html"] = p.Html, ["pageCount"] = p.PageCount };
+
+    /// <summary>
+    /// N-IDENTITY: <c>{ auth, key, org }</c> with the fields of sdk-specification.md §7.9 only,
+    /// the instants written back as the contract writes them.
+    /// </summary>
+    private static JsonObject IdentityAnswer(Identity i)
+        => new()
+        {
+            ["auth"] = new JsonObject
+            {
+                ["mode"] = i.Auth.Mode,
+                ["keyType"] = i.Auth.KeyType,
+                ["environment"] = i.Auth.Environment,
+                ["role"] = i.Auth.Role,
+                ["expiresAt"] = i.Auth.ExpiresAt is { } expires ? Instant(expires) : null,
+                ["projects"] = i.Auth.Projects is null ? null : new JsonArray([.. i.Auth.Projects.Select(p => (JsonNode?)JsonValue.Create(p))]),
+                ["serviceAccount"] = i.Auth.ServiceAccount is { } sa
+                    ? new JsonObject { ["id"] = sa.Id, ["name"] = sa.Name }
+                    : null,
+            },
+            ["key"] = i.Key is { } k
+                ? new JsonObject
+                {
+                    ["id"] = k.Id,
+                    ["name"] = k.Name,
+                    ["prefix"] = k.Prefix,
+                    ["preview"] = k.Preview,
+                    ["createdAt"] = Instant(k.CreatedAt),
+                    ["lastUsedAt"] = k.LastUsedAt is { } used ? Instant(used) : null,
+                }
+                : null,
+            ["org"] = i.Org is { } o
+                ? new JsonObject
+                {
+                    ["id"] = o.Id,
+                    ["slug"] = o.Slug,
+                    ["name"] = o.Name,
+                    ["tier"] = o.Tier,
+                    ["lifecycleStatus"] = o.LifecycleStatus,
+                }
+                : null,
         };
 
     /// <summary>

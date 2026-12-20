@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using PoliPage.Internal;
@@ -147,14 +146,7 @@ public sealed class Documents
             expectsJson: false,
             cancellationToken).ConfigureAwait(false);
 
-        var html = await response.Content.ReadAsStringAsync(CancellationToken.None).ConfigureAwait(false);
-        var pageCount = ParseDocumentPageCount(response);
-
-        return new DocumentPreviewResult
-        {
-            Html = html,
-            PageCount = pageCount,
-        };
+        return await HtmlPreviewReader.ReadAsync(response).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -199,6 +191,7 @@ public sealed class Documents
             idempotencyKey,
             options,
             "application/json",
+            expectsJson: true,
             cancellationToken).ConfigureAwait(false);
 
         var json = await response.Content.ReadAsStringAsync(CancellationToken.None).ConfigureAwait(false);
@@ -304,6 +297,7 @@ public sealed class Documents
             idempotencyKey,
             options,
             "application/json",
+            expectsJson: true,
             cancellationToken).ConfigureAwait(false);
 
         var json = await response.Content.ReadAsStringAsync(CancellationToken.None).ConfigureAwait(false);
@@ -399,17 +393,6 @@ public sealed class Documents
 
     private static bool HasAnyOption(ThumbnailOptions? o)
         => o is not null && (o.Width is not null || o.Format is not null || o.Quality is not null || o.Pages is not null);
-
-    private static int ParseDocumentPageCount(HttpResponseMessage response)
-    {
-        if (response.Headers.TryGetValues("X-Document-Page-Count", out var values))
-        {
-            var raw = values.FirstOrDefault();
-            if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n))
-                return n;
-        }
-        return 0;
-    }
 
     // Wire envelope. Server wraps the array in { "thumbnails": [...] } so we can add
     // fields later (e.g. signed timestamps) without breaking clients.

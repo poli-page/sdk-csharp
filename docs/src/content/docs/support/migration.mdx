@@ -31,7 +31,7 @@ The SDK follows the Poli Page API contract: the retry rules, the SDK's error mes
 
 - Keys: the old test and service-account key prefixes are gone; every key is `pp_{env}_…`. Create a key in the environment you render in; a `sandbox` key replaces a test key.
 - `ProjectModeInput` is renamed `RenderInput`, the only render input. Its `Version` property is removed, and so is `DocumentDescriptor.Version`. Publish the project to the key's environment instead of pinning a version.
-- `Render.PreviewAsync`, `PreviewResult` and `InlineModeInput` are removed. Preview templates and inline HTML in the playground at [play.poli.page](https://play.poli.page). `Documents.PreviewAsync(id)` stays.
+- `Render.PreviewAsync`, `PreviewResult` and `InlineModeInput` are removed. Preview templates and inline HTML in the playground at [play.poli.page](https://play.poli.page). `Documents.PreviewAsync(id)` stays. (`Render.PreviewAsync` came back in 0.25.0 as `POST /v1/preview`, taking a `RenderInput`.)
 - `PoliPagePaymentRequiredException` is removed: payment grace is `403 ORGANIZATION_PAYMENT_GRACE`, a `PoliPageAuthException`.
 - Error codes: the code comes from the API's error body, never from the HTTP status. `GONE` becomes `DOCUMENT_GONE`, the version codes are gone, and new codes such as `TEMPLATE_NOT_FOUND` and `PROJECT_NOT_IN_ENVIRONMENT` arrive. See [Errors](../../production/errors/).
 - `ThumbnailOptions.Width` and `Format` are nullable with no SDK default: unset, the API defaults apply.

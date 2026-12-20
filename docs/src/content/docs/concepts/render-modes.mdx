@@ -3,7 +3,7 @@ title: Render input
 description: Every render names a published project and template by slug, plus the data that fills the template.
 ---
 
-Every render method (`Render.PdfAsync`, `Render.PdfStreamAsync`, `Render.DocumentAsync`, and the `RenderToFileAsync` helper) takes the same input, the sealed `RenderInput` record (see the [types reference](../../reference/types/)): a `Project` slug, a `Template` slug inside it, and a `Data` payload that fills the template's placeholders.
+Every render method (`Render.PdfAsync`, `Render.PdfStreamAsync`, `Render.DocumentAsync`, `Render.PreviewAsync`, and the `RenderToFileAsync` helper) takes the same input, the sealed `RenderInput` record (see the [types reference](../../reference/types/)): a `Project` slug, a `Template` slug inside it, and a `Data` payload that fills the template's placeholders.
 
 ## Required fields
 
@@ -34,7 +34,7 @@ Unset optional fields are left out of the request body, so the API's defaults ap
 
 ## Previews and inline HTML
 
-The API renders published templates only. To preview a template or render inline HTML while you design it, use the playground at [play.poli.page](https://play.poli.page). `client.Documents.PreviewAsync(id)` returns the stored HTML of a document you already rendered.
+The API renders published templates only. To design a template or render inline HTML, use the playground at [play.poli.page](https://play.poli.page). `client.Render.PreviewAsync(input)` takes the same `RenderInput` as a PDF render and returns a published template as HTML with its page count, without storing a document. `client.Documents.PreviewAsync(id)` returns the stored HTML of a document you already rendered.
 
 ## Example
 

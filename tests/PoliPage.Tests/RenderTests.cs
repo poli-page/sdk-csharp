@@ -357,9 +357,10 @@ public sealed class RenderTests
     }
 
     [Fact]
-    public void Render_has_no_PreviewAsync_and_PreviewResult_is_gone()
+    public void PreviewResult_is_gone()
     {
-        typeof(Render).GetMethod("PreviewAsync").Should().BeNull("POST /v1/render/preview was removed from the API");
+        // POST /v1/render/preview was removed from the API; Render.PreviewAsync is the
+        // new POST /v1/preview and returns a DocumentPreviewResult.
         Type.GetType("PoliPage.PreviewResult, PoliPage").Should().BeNull();
     }
 
