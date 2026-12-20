@@ -44,6 +44,7 @@ public sealed class PoliPageClient : IDisposable
     private readonly bool _ownsDownloadHttp;
     private readonly Render _render;
     private readonly Documents _documents;
+    private readonly Auth _auth;
     private int _disposed;
 
     /// <summary>
@@ -110,6 +111,7 @@ public sealed class PoliPageClient : IDisposable
             jitter);
         _render = new Render(transport, DownloadAsync, DownloadStreamAsync);
         _documents = new Documents(transport, (url, cancellationToken) => DownloadAsync(url, null, cancellationToken));
+        _auth = new Auth(transport);
     }
 
     // No HttpClient.Timeout of its own (it defaults to 100 s): RequestTimeout bounds each
@@ -125,7 +127,7 @@ public sealed class PoliPageClient : IDisposable
     internal Uri BaseAddress { get; }
 
     /// <summary>
-    /// Provides access to render operations: PDF bytes, PDF stream, and stored document.
+    /// Provides access to render operations: PDF bytes, PDF stream, stored document, and HTML preview.
     /// </summary>
     public Render Render => _render;
 
@@ -134,6 +136,11 @@ public sealed class PoliPageClient : IDisposable
     /// thumbnails, soft-delete.
     /// </summary>
     public Documents Documents => _documents;
+
+    /// <summary>
+    /// Provides access to the identity of the client's API key (<see cref="Auth.WhoAmIAsync"/>).
+    /// </summary>
+    public Auth Auth => _auth;
 
     /// <summary>
     /// <see langword="true"/> after <see cref="Dispose"/> has been called.

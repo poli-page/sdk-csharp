@@ -26,6 +26,7 @@ internal sealed class ContractFile
         "N-DELETE-NULL",
         "N-THUMBS-ARRAY",
         "N-PREVIEW",
+        "N-IDENTITY",
         "N-DESCRIPTOR",
         "N-PROOF",
         "N-VERIFY",

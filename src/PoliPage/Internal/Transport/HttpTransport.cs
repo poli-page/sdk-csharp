@@ -73,7 +73,8 @@ internal sealed class HttpTransport : ITransport
         string idempotencyKey,
         RequestOptions? options,
         string accept,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool expectsJson = true)
     {
         // Why: Phase 8 will replace this with JsonSerializerContext (source-gen) for full
         // AOT/trim safety. Until then, suppress the IL2026/IL3050 diagnostics — the
@@ -83,7 +84,7 @@ internal sealed class HttpTransport : ITransport
         var json = JsonSerializer.SerializeToUtf8Bytes(body, JsonOptions);
 #pragma warning restore IL2026, IL3050
 
-        return SendAsync(HttpMethod.Post, path, json, idempotencyKey, options, accept, expectsJson: true, cancellationToken);
+        return SendAsync(HttpMethod.Post, path, json, idempotencyKey, options, accept, expectsJson, cancellationToken);
     }
 
     /// <inheritdoc/>

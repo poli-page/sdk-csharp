@@ -1,10 +1,11 @@
 namespace PoliPage;
 
 /// <summary>
-/// Stored-document HTML preview returned by <c>Documents.PreviewAsync</c>.
+/// HTML preview returned by <c>Documents.PreviewAsync</c> (a stored document) and
+/// <c>Render.PreviewAsync</c> (a template rendered without storing a document).
 /// </summary>
 /// <remarks>
-/// Carries the stored HTML of a rendered document as a single string plus the
+/// Carries the HTML of a rendered document as a single string plus the
 /// page count from the <c>X-Document-Page-Count</c> response header: the
 /// endpoint serves the HTML directly rather than a JSON envelope.
 /// </remarks>

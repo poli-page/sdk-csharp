@@ -12,7 +12,7 @@ internal interface ITransport
 {
     /// <summary>
     /// Sends a POST request and returns the 2xx response, whose body is JSON (else
-    /// <c>invalid_response</c>).
+    /// <c>invalid_response</c>) unless <paramref name="expectsJson"/> is <see langword="false"/>.
     /// </summary>
     Task<HttpResponseMessage> PostAsync(
         string path,
@@ -20,7 +20,8 @@ internal interface ITransport
         string idempotencyKey,
         RequestOptions? options,
         string accept,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool expectsJson = true);
 
     /// <summary>
     /// Sends a GET request and returns the 2xx response; with <paramref name="expectsJson"/>,

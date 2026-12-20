@@ -149,6 +149,43 @@ public sealed class Render
         return RenderDocumentCoreAsync(input, options, cancellationToken);
     }
 
+    /// <summary>
+    /// Renders a project template to HTML, without storing a document, and returns the HTML
+    /// with its page count (the <c>X-Document-Page-Count</c> response header). Use it to show
+    /// a template with its data before rendering a PDF.
+    /// </summary>
+    /// <param name="input">The project, template and data to preview.</param>
+    /// <param name="options">Optional per-call overrides (idempotency key, timeout, extra headers).</param>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
+    /// <returns>A <see cref="DocumentPreviewResult"/> with the full HTML and the page count.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="input"/> is <see langword="null"/>.</exception>
+    /// <exception cref="PoliPageException">See <see cref="PdfAsync"/> for the failure mapping (there is no download).</exception>
+    /// <exception cref="PoliPageException">
+    /// With <c>Code == PoliPageErrorCode.Aborted</c> when <paramref name="cancellationToken"/> was
+    /// cancelled; the original <see cref="OperationCanceledException"/> is the
+    /// <see cref="Exception.InnerException"/>.
+    /// </exception>
+    public async Task<DocumentPreviewResult> PreviewAsync(
+        RenderInput input,
+        RequestOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var idempotencyKey = options?.IdempotencyKey ?? input.IdempotencyKey ?? Guid.NewGuid().ToString();
+
+        using var response = await _transport.PostAsync(
+            "/v1/preview",
+            input,
+            idempotencyKey,
+            options,
+            "text/html",
+            cancellationToken,
+            expectsJson: false).ConfigureAwait(false);
+
+        return await HtmlPreviewReader.ReadAsync(response).ConfigureAwait(false);
+    }
+
     // Shared core for PdfAsync, PdfStreamAsync, and DocumentAsync. Posts the render
     // request and parses the descriptor envelope. The Downloader closure is injected so
     // DocumentDescriptor.DownloadPdfAsync works on returned records (only callers that

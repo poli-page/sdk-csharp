@@ -7,14 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Render.PreviewAsync(input)`: renders a project template to HTML without storing a
+  document (`POST /v1/preview`) and returns the HTML and its page count, as a
+  `DocumentPreviewResult`, like `Documents.PreviewAsync`.
+- `Auth.WhoAmIAsync()`, on the new `client.Auth`: the identity of the client's API key
+  (`GET /v1/me`), as an `Identity` with `Auth` (`IdentityAuth`), `Key` (`IdentityKey`) and
+  `Org` (`IdentityOrg`). The `user` of a session is not exposed.
+
 ### Changed
 
-- CI and the Release workflow pin the API contract v0.24.0
+- CI and the Release workflow pin the API contract v0.25.0
   ([poli-page/api-contract](https://github.com/poli-page/api-contract)). The SDK
-  passes every case of it unchanged: the new `POST /v1/preview` and
-  `POST /v1/projects/:project/uploads` routes and the new publish error codes are
-  not exposed by this SDK, and its contract cases did not change since the pinned
-  v0.22.0.
+  passes every case of it, including the new `render.preview` and `auth.whoami` cases.
+  The new error codes they raise (`MISSING_ORG_CONTEXT`, `SESSION_EXPIRED`,
+  `ACCOUNT_DELETION_SCHEDULED`, `MFA_ENROLMENT_REQUIRED`, `NOT_A_MEMBER`,
+  `CLIENT_VERSION_UNSUPPORTED`) are carried verbatim in `PoliPageException.Code` and mapped
+  by their HTTP status; they have no `PoliPageErrorCode` constant.
 
 ## [0.19.0] - 2026-12-05
 

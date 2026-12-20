@@ -24,7 +24,7 @@ Or add the reference directly to your `.csproj`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="PoliPage" Version="0.24.0" />
+  <PackageReference Include="PoliPage" Version="0.25.0" />
 </ItemGroup>
 ```
 
@@ -57,7 +57,7 @@ Every organization gets a `getting-started` project, published into its `sandbox
 
 There is no version to pick: a render uses the project's copy published in the API key's environment. For your own templates, publish the project to the environment of the key you render with, then swap the slugs.
 
-To preview a template or render inline HTML while you design it, use the playground: <https://play.poli.page>. The API and this SDK render published templates only.
+To design a template, use the playground: <https://play.poli.page>. The API and this SDK render published templates only; `Render.PreviewAsync` shows one of them as HTML.
 
 ### Try it locally — runnable demo
 
@@ -177,6 +177,8 @@ Standard and service keys share this one format. Pass the key through `PoliPageC
 | `client.Render.PdfAsync(input, opts?, ct)`                   | `Task<byte[]>`                     | Render a PDF, return bytes |
 | `client.Render.PdfStreamAsync(input, opts?, ct)`             | `Task<Stream>`                     | Render and stream the response |
 | `client.Render.DocumentAsync(input, opts?, ct)`              | `Task<DocumentDescriptor>`         | Render and return descriptor (skip auto-download) |
+| `client.Render.PreviewAsync(input, opts?, ct)`               | `Task<DocumentPreviewResult>`      | Render a template to HTML, without storing a document |
+| `client.Auth.WhoAmIAsync(opts?, ct)`                         | `Task<Identity>`                   | The identity of the client's API key |
 | `client.Documents.GetAsync(id, ct)`                          | `Task<DocumentDescriptor>`         | Retrieve a stored document |
 | `client.Documents.PreviewAsync(id, ct)`                      | `Task<DocumentPreviewResult>`      | Stored document's paginated HTML |
 | `client.Documents.ThumbnailsAsync(id, options?, ct)`         | `Task<IReadOnlyList<Thumbnail>>`   | Page thumbnails (PNG/JPEG/WebP, base64) |
@@ -188,7 +190,7 @@ Standard and service keys share this one format. Pass the key through `PoliPageC
 | `descriptor.DownloadPdfAsync(ct)`                            | `Task<byte[]>`                     | Fetch bytes from the descriptor's presigned URL |
 | `PoliPageClient.RenderToFileAsync(input, path, opts?, ct)`   | `Task`                             | Render and stream to disk; the file changes only once the PDF is complete |
 
-Every render method takes a `RenderInput`: `Project`, `Template` and `Data` (required), plus optional `Metadata`, `Format`, `Orientation` and `Locale`. There is no version and no inline-HTML input; previews of a template and inline HTML live in the playground, <https://play.poli.page>. `Documents.PreviewAsync(id)` returns the stored HTML of a document you already rendered.
+Every render method takes a `RenderInput`: `Project`, `Template` and `Data` (required), plus optional `Metadata`, `Format`, `Orientation` and `Locale`. There is no version and no inline-HTML input; inline HTML lives in the playground, <https://play.poli.page>. `Render.PreviewAsync(input)` returns the HTML of a template with its data, without storing a document; `Documents.PreviewAsync(id)` returns the stored HTML of a document you already rendered.
 
 ## Configuration
 
