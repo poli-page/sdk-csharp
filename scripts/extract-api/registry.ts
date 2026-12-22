@@ -69,14 +69,14 @@ const COMMON_ERRORS = [
   'aborted',
   'UNKNOWN',
 ] as const;
-const RENDER_ERRORS = [
+const PREVIEW_ERRORS = [
   ...COMMON_ERRORS,
   'PROJECT_NOT_FOUND',
   'TEMPLATE_NOT_FOUND',
   'VALIDATION_ERROR',
   'TEMPLATE_UNSAFE',
-  'invalid_response',
 ] as const;
+const RENDER_ERRORS = [...PREVIEW_ERRORS, 'invalid_response'] as const;
 const RENDER_DOWNLOAD_ERRORS = [...RENDER_ERRORS, 'DOWNLOAD_FAILED'] as const;
 const DOCUMENT_ERRORS = [...COMMON_ERRORS, 'DOCUMENT_NOT_FOUND'] as const;
 
@@ -153,6 +153,18 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
     returns:
       '`Task<DocumentDescriptor>` — the stored document, with a short-lived `PresignedPdfUrl`.',
     errorCodes: RENDER_ERRORS,
+  },
+  {
+    slug: 'render-preview',
+    displayName: 'client.Render.PreviewAsync',
+    memberId:
+      'M:PoliPage.Render.PreviewAsync(PoliPage.RenderInput,PoliPage.RequestOptions,System.Threading.CancellationToken)',
+    exampleFile: 'render-preview.cs',
+    signature:
+      'Task<DocumentPreviewResult> PreviewAsync(RenderInput input, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+    parameters: [INPUT_PARAM, OPTIONS_PARAM, CANCEL_PARAM],
+    returns: '`Task<DocumentPreviewResult>` — the HTML body (`Html`) and the page count (`PageCount`).',
+    errorCodes: PREVIEW_ERRORS,
   },
   {
     slug: 'render-to-file',
