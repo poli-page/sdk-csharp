@@ -11,6 +11,7 @@ import {
   PROFILES,
 } from './src/preset/index.js';
 import { withTheme } from './src/preset/theme/with-theme.js';
+import { rehypeInlineCodeBreaks } from './src/preset/theme/inline-code-breaks.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
 // sdk-docs-preset reference repo; see docs/src/preset/README.md.
@@ -22,6 +23,10 @@ const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 // The page-set lint, with the SDK profile (the default). It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
 const lint = [enforcePageShape, canonicalSlugs];
+
+// The theme's plugin that keeps inline code chips whole and lets a wide table
+// scroll. Like the lint, it goes in both places.
+const rehypePlugins = [rehypeInlineCodeBreaks];
 
 // This site has no home page: `/` redirects to the Install page. The vendored
 // preset still lists `index.mdx` as a required page of the SDK profile, so drop
@@ -44,7 +49,7 @@ export default defineConfig({
     },
   },
   markdown: {
-    processor: unified({ remarkPlugins: lint }),
+    processor: unified({ remarkPlugins: lint, rehypePlugins }),
   },
   integrations: [
     starlight(
@@ -58,6 +63,6 @@ export default defineConfig({
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint, rehypePlugins }),
   ],
 });
