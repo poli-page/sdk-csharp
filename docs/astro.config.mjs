@@ -25,7 +25,9 @@ const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 const lint = [enforcePageShape, canonicalSlugs];
 
 // The theme's plugin that keeps inline code chips whole and lets a wide table
-// scroll. Like the lint, it goes in both places.
+// scroll. It goes in `markdown.processor` only, and `mdx()` inherits it from
+// there with the plugins Starlight adds to that list. A `rehypePlugins` option
+// on `mdx()` would replace the whole list, not extend it.
 const rehypePlugins = [rehypeInlineCodeBreaks];
 
 // This site has no home page: `/` redirects to the Install page. The vendored
@@ -63,6 +65,6 @@ export default defineConfig({
       ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, gfm: true, remarkPlugins: lint, rehypePlugins }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });
