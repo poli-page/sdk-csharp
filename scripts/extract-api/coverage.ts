@@ -6,6 +6,7 @@ import type { PublicMethod } from './registry.js';
 const SOURCE_FILES: ReadonlyArray<{ readonly className: string; readonly file: string }> = [
   { className: 'Render', file: 'Render.cs' },
   { className: 'Documents', file: 'Documents.cs' },
+  { className: 'Auth', file: 'Auth.cs' },
   { className: 'PoliPageClient', file: 'PoliPageClient.cs' },
 ];
 

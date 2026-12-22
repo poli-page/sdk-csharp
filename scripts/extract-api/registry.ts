@@ -78,6 +78,18 @@ const PREVIEW_ERRORS = [
 ] as const;
 const RENDER_ERRORS = [...PREVIEW_ERRORS, 'invalid_response'] as const;
 const RENDER_DOWNLOAD_ERRORS = [...RENDER_ERRORS, 'DOWNLOAD_FAILED'] as const;
+const AUTH_ERRORS = [
+  'MISSING_API_KEY',
+  'INVALID_API_KEY',
+  'API_KEY_EXPIRED',
+  'FORBIDDEN',
+  'RATE_LIMIT_EXCEEDED',
+  'timeout',
+  'network_error',
+  'aborted',
+  'UNKNOWN',
+  'invalid_response',
+] as const;
 const DOCUMENT_ERRORS = [...COMMON_ERRORS, 'DOCUMENT_NOT_FOUND'] as const;
 
 const INPUT_PARAM: PublicParam = {
@@ -324,6 +336,18 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
     returns:
       '`Task<VerifyResult>` - the matching documents (`Matches`), newest first; an empty list when none matches.',
     errorCodes: [...COMMON_ERRORS, 'VALIDATION_ERROR', 'invalid_response', 'io_error'],
+  },
+  {
+    slug: 'auth-whoami',
+    displayName: 'client.Auth.WhoAmIAsync',
+    memberId:
+      'M:PoliPage.Auth.WhoAmIAsync(PoliPage.RequestOptions,System.Threading.CancellationToken)',
+    exampleFile: 'auth-whoami.cs',
+    signature:
+      'Task<Identity> WhoAmIAsync(RequestOptions? options = null, CancellationToken cancellationToken = default)',
+    parameters: [OPTIONS_PARAM, CANCEL_PARAM],
+    returns: "`Task<Identity>` — the key's authentication, the key itself and its organization.",
+    errorCodes: AUTH_ERRORS,
   },
 ];
 

@@ -53,7 +53,7 @@ function renderMethodPage(
 
   return `---
 title: ${method.displayName}
-description: ${escapeFrontmatter(description || method.displayName)}
+description: ${frontmatterString(description || method.displayName)}
 sidebar:
   label: ${method.displayName}
 ---
@@ -78,6 +78,7 @@ ${example.trimEnd()}
 `;
 }
 
-function escapeFrontmatter(s: string): string {
-  return s.replace(/"/g, '\\"').replace(/\n/g, ' ').slice(0, 150);
+/** A summary sentence as a YAML double-quoted scalar: a `: ` or a quote in it stays text. */
+function frontmatterString(s: string): string {
+  return JSON.stringify(s.replace(/\n/g, ' ').slice(0, 150));
 }
