@@ -3,6 +3,9 @@ title: Migration
 description: Upgrade guides for moving between breaking releases of the .NET SDK.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import renderPdfExample from '@examples/render-pdf.cs?raw';
+
 This page tracks breaking changes between releases of the `PoliPage` NuGet package. While the package is on 0.x, a breaking change bumps the minor version. For the full per-release diff, see the [changelog](../changelog/).
 
 ## From 0.11.0 to 0.13.0
@@ -44,14 +47,7 @@ The first release. Its surface is documented in [`MIGRATION.md` in the repo](htt
 
 Rename the input type and drop the version line:
 
-```csharp
-byte[] pdf = await client.Render.PdfAsync(new RenderInput
-{
-    Project  = "billing",
-    Template = "invoice",
-    Data     = new { invoiceNumber = "INV-001" },
-});
-```
+<Code code={renderPdfExample} lang="csharp" />
 
 ## See also
 - [Changelog](../changelog/)

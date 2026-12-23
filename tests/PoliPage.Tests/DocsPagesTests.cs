@@ -21,14 +21,23 @@ public sealed partial class DocsPagesTests
         Docs + "concepts/output-handling.mdx",
         Docs + "concepts/render-modes.mdx",
         Docs + "getting-started/install.mdx",
+        Docs + "getting-started/quick-start.mdx",
+        Docs + "production/cancellation.mdx",
+        Docs + "production/errors.mdx",
+        Docs + "production/observability.mdx",
+        Docs + "production/retries-and-idempotency.mdx",
+        Docs + "support/migration.mdx",
     ];
 
-    /// <summary>The lines a <c>bash</c>, <c>yaml</c> or <c>json</c> fence may hold.</summary>
+    /// <summary>The fences a page may hold, and their lines: commands, no SDK code.</summary>
     private static readonly Dictionary<string, string[]> AllowedLines = new(StringComparer.Ordinal)
     {
-        ["bash"] = ["dotnet add package PoliPage", "dotnet run --project samples/Demo"],
-        ["yaml"] = [],
-        ["json"] = [],
+        ["bash"] =
+        [
+            "dotnet add package PoliPage",
+            "dotnet run --project samples/Demo",
+            "export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your full key",
+        ],
     };
 
     /// <summary>Fences that are no SDK code and no command: left as they are.</summary>

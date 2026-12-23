@@ -3,29 +3,17 @@ title: Cancellation
 description: How to cancel in-flight requests with CancellationToken.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import cancellationTokenExample from '@examples/docs/cancellation-token.cs?raw';
+import downloadErrorsExample from '@examples/docs/download-errors.cs?raw';
+import rethrowCancellationExample from '@examples/docs/rethrow-cancellation.cs?raw';
+import cancellationExample from '@examples/docs/cancellation-example.cs?raw';
+
 Every async method on the SDK accepts a `CancellationToken`. Cancelling the token aborts the underlying HTTP call, and the SDK throws a `PoliPageException` with `Code == PoliPageErrorCode.Aborted` (message `Request was aborted`, the `OperationCanceledException` as `InnerException`). A cancellation is never retried.
 
 ## Pass a CancellationToken
 
-```csharp
-using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-
-try
-{
-    byte[] pdf = await client.Render.PdfAsync(
-        new RenderInput
-        {
-            Project  = "billing",
-            Template = "invoice",
-            Data     = new Dictionary<string, object> { { "invoiceNumber", "INV-001" } },
-        },
-        cancellationToken: cts.Token);
-}
-catch (PoliPageException ex) when (ex.Code == PoliPageErrorCode.Aborted)
-{
-    Console.WriteLine("cancelled by caller");
-}
-```
+<Code code={cancellationTokenExample} lang="csharp" />
 
 The cancellation takes effect at once wherever the call is: during an attempt, during the wait before a retry, or while the PDF is read. A read of the `Render.PdfStreamAsync` stream that is cancelled, through the call's token or the read's own, throws `aborted` too. `OnError` receives the `aborted` error like any other error the SDK throws.
 
@@ -44,24 +32,7 @@ When an attempt times out, the SDK records a `timeout` (`Request timed out after
 
 Past it, the SDK throws `PoliPageDownloadException` with `Code == PoliPageErrorCode.DownloadFailed` and the message `Failed to download PDF: timeout` (no status). The download is never retried: call `Documents.GetAsync(id)` for a fresh presigned URL and download again. If the download client you inject has a shorter `HttpClient.Timeout`, it fires first for the wait for the storage's answer, with the same error.
 
-```csharp
-try
-{
-    byte[] pdf = await client.Render.PdfAsync(input, cancellationToken: cts.Token);
-}
-catch (PoliPageException ex) when (ex.Code == PoliPageErrorCode.Aborted)
-{
-    // Caller cancellation — never retried.
-}
-catch (PoliPageDownloadException ex)
-{
-    // The presigned PDF download failed (timeout, network or storage status).
-}
-catch (PoliPageException ex) when (ex.Code == PoliPageErrorCode.Timeout)
-{
-    // An API call timed out after its retries.
-}
-```
+<Code code={downloadErrorsExample} lang="csharp" />
 
 ## What `aborted` changes for .NET code
 
@@ -73,50 +44,11 @@ Because a cancellation surfaces as a `PoliPageException`, not as an `OperationCa
 
 Where you want the standard behaviour back, catch `aborted` and rethrow an `OperationCanceledException` that carries your token:
 
-```csharp
-try
-{
-    return await client.Render.PdfAsync(input, cancellationToken: cancellationToken);
-}
-catch (PoliPageException ex) when (ex.Code == PoliPageErrorCode.Aborted)
-{
-    // The task now ends Canceled, and ASP.NET Core sees a client abort.
-    throw new OperationCanceledException(ex.Message, ex, cancellationToken);
-}
-```
+<Code code={rethrowCancellationExample} lang="csharp" />
 
 ## Example
 
-```csharp
-using PoliPage;
-
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-});
-
-using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-
-try
-{
-    byte[] pdf = await client.Render.PdfAsync(
-        new RenderInput
-        {
-            Project  = "billing",
-            Template = "invoice",
-            Data     = new Dictionary<string, object>
-            {
-                { "invoiceNumber", "INV-001" },
-                { "total", 1280 },
-            },
-        },
-        cancellationToken: cts.Token);
-}
-catch (PoliPageException ex) when (ex.Code == PoliPageErrorCode.Aborted)
-{
-    // Caller cancellation — never retried.
-}
-```
+<Code code={cancellationExample} lang="csharp" />
 
 ## See also
 - [Configuration](../../concepts/configuration/)
