@@ -4,6 +4,9 @@ description: Render your first PDF with the Poli Page .NET SDK in under 30 secon
 ---
 
 import ApiKeyCallout from '@preset/components/ApiKeyCallout.astro';
+import { Code } from '@astrojs/starlight/components';
+import firstRenderExample from '@examples/docs/first-render.cs?raw';
+import quickStartExample from '@examples/docs/quick-start.cs?raw';
 
 This page walks through your first render — from key to PDF — without touching the dashboard. It uses the `getting-started` project that every organization gets in its `sandbox` environment.
 
@@ -21,21 +24,7 @@ See [Authentication](../../concepts/authentication/) for the key format and what
 
 ## Render a PDF
 
-```csharp
-using PoliPage;
-
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-});
-
-byte[] pdf = await client.Render.PdfAsync(new RenderInput
-{
-    Project  = "getting-started",
-    Template = "welcome",
-    Data     = new { name = "SDK Demo" },
-});
-```
+<Code code={firstRenderExample} lang="csharp" />
 
 `pdf` is a `byte[]`. Write it to disk, upload it to S3, or return it directly from an HTTP handler.
 
@@ -47,23 +36,7 @@ There is no version to pick: a render uses the project's copy published in the A
 
 ## Example
 
-```csharp
-using PoliPage;
-
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-});
-
-byte[] pdf = await client.Render.PdfAsync(new RenderInput
-{
-    Project  = "getting-started",
-    Template = "welcome",
-    Data     = new { name = "SDK Demo" },
-});
-
-await File.WriteAllBytesAsync("welcome.pdf", pdf);
-```
+<Code code={quickStartExample} lang="csharp" />
 
 ## See also
 - [Authentication](../../concepts/authentication/)

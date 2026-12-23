@@ -1,11 +1,13 @@
 <Project>
 
   <!--
-    Compiles every examples/*.cs against the SDK, so an example that drifts from the
-    API fails the build. Each file is a standalone program with top-level statements,
-    and a project can hold only one of those, so the project builds itself once per
-    file: the outer build fans out to one inner build per file (Example=<name>).
-    Nothing is excluded or stubbed; the files stay as the docs site embeds them.
+    Compiles every examples/*.cs and examples/docs/*.cs against the SDK, so an example
+    that drifts from the API fails the build. Each file is a standalone program with
+    top-level statements, and a project can hold only one of those, so the project builds
+    itself once per file: the outer build fans out to one inner build per file
+    (Example=<name>, a name being unique across both folders). Nothing is excluded or
+    stubbed; the files stay as the docs site shows them, and
+    DocsExamplesTests runs each of them.
   -->
   <Import Sdk="Microsoft.NET.Sdk" Project="Sdk.props" />
 
@@ -28,18 +30,20 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(Example)' != ''">
-    <Compile Include="$(Example).cs" />
+    <Compile Include="$(ExampleDir)$(Example).cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Example is dropped for the reference so the SDK is built once, not once per example (parallel builds of one obj/ race). -->
-    <ProjectReference Include="..\src\PoliPage\PoliPage.csproj" GlobalPropertiesToRemove="Example" />
+    <!-- Example and ExampleDir are dropped for the reference so the SDK is built once, not once per example (parallel builds of one obj/ race). -->
+    <ProjectReference Include="..\src\PoliPage\PoliPage.csproj" GlobalPropertiesToRemove="Example;ExampleDir" />
+    <!-- Logging, as an ASP.NET Core application has it. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <Import Sdk="Microsoft.NET.Sdk" Project="Sdk.targets" />
 
   <ItemGroup>
-    <ExampleFile Include="*.cs" />
+    <ExampleFile Include="*.cs;docs\*.cs" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(Example)' == ''">
@@ -47,7 +51,7 @@
   </PropertyGroup>
 
   <Target Name="BuildEachExample">
-    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="Example=%(ExampleFile.Filename)" />
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="Example=%(ExampleFile.Filename);ExampleDir=%(ExampleFile.RelativeDir)" />
   </Target>
 
 </Project>

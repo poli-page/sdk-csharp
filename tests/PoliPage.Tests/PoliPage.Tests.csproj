@@ -27,6 +27,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PoliPage\PoliPage.csproj" />
+    <!-- DocsExamplesTests runs the examples' assemblies: built first, not referenced. -->
+    <ProjectReference Include="..\..\examples\Examples.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The examples log to the console with ASP.NET Core's logging, loaded in the test process. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
 </Project>

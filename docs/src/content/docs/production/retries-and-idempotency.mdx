@@ -3,6 +3,11 @@ title: Retries and idempotency
 description: How the SDK retries transient failures, and why a retried render can still store a second document.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import disableRetriesExample from '@examples/docs/disable-retries.cs?raw';
+import idempotencyKeyExample from '@examples/docs/idempotency-key.cs?raw';
+import retryPolicyExample from '@examples/docs/retry-policy.cs?raw';
+
 The Poli Page .NET SDK retries transient failures automatically. Every POST carries an auto-generated `Idempotency-Key` (a lowercase UUID v4), the same on every attempt of one call. The API does not deduplicate on that key, so a retried render can store a second document (see [Idempotency](#idempotency)).
 
 ## Default retry policy
@@ -21,13 +26,7 @@ Every resend is one of these counted retries. The SDK makes sure the HTTP stack 
 
 Set `MaxRetries = 0` to disable retries entirely:
 
-```csharp
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey     = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-    MaxRetries = 0,
-});
-```
+<Code code={disableRetriesExample} lang="csharp" />
 
 ## Idempotency
 
@@ -37,37 +36,11 @@ The API does not deduplicate on `Idempotency-Key`: every `POST /v1/render` that 
 
 If a duplicate stored document matters to you, set `MaxRetries = 0` for renders and decide yourself whether to render again. You can still pass your own key, for example to correlate attempts in your logs:
 
-```csharp
-byte[] pdf = await client.Render.PdfAsync(
-    new RenderInput
-    {
-        Project  = "billing",
-        Template = "invoice",
-        Data     = new Dictionary<string, object> { { "invoiceNumber", "INV-001" } },
-    },
-    new RequestOptions { IdempotencyKey = "invoice-INV-001-v1" });
-```
+<Code code={idempotencyKeyExample} lang="csharp" />
 
 ## Example
 
-```csharp
-using PoliPage;
-
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey     = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-    MaxRetries = 4,
-    RetryDelay = TimeSpan.FromMilliseconds(250),
-    OnRetry    = evt => Console.WriteLine($"attempt {evt.Attempt} in {evt.Delay}: {evt.Reason}"),
-});
-
-byte[] pdf = await client.Render.PdfAsync(new RenderInput
-{
-    Project  = "billing",
-    Template = "invoice",
-    Data     = new Dictionary<string, object> { { "invoiceNumber", "INV-001" } },
-});
-```
+<Code code={retryPolicyExample} lang="csharp" />
 
 ## See also
 - [Errors](../errors/)
