@@ -21,18 +21,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   open set (`ephemeral`, `permanent`): an unknown value is passed through unchanged. Both are
   `null` when the API does not send them. The SDK never compares `DeleteAfter` with its clock;
   a deleted document is the API's `410 DOCUMENT_GONE`.
+- Known error codes `OrganizationDeletionScheduled` (`ORGANIZATION_DELETION_SCHEDULED`, 401),
+  `AccountDeletionScheduled` (`ACCOUNT_DELETION_SCHEDULED`, 401), `EnvironmentNotFound`
+  (`ENVIRONMENT_NOT_FOUND`, 404), `StorageError` (`STORAGE_ERROR`, 500, retried like any 5xx)
+  and `TemplateHtmlMissing` (`TEMPLATE_HTML_MISSING`, 500, retried like any 5xx).
+- The test run calls the API contract's census, which fails on any method, parameter or error
+  code this SDK has and the contract does not, and the other way round. `surface.map` lists the
+  files it reads.
 
 ### Changed
 
-- CI and the Release workflow pin the API contract v0.29.0-dev.2
-  ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 3),
+- **Breaking:** the parameter `documentId` of `Documents.GetAsync`, `DeleteAsync`,
+  `PreviewAsync`, `ThumbnailsAsync` and `ProofAsync` is named `id`, as in the SDK
+  specification. A call that names the argument (`documentId: …`) no longer compiles; see
+  [MIGRATION.md](MIGRATION.md#unreleased).
+- CI and the Release workflow pin the API contract v0.29.0-dev.6
+  ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 4),
   whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
   it has to run, including the `render.preview` and `auth.whoami` cases added in v0.25.0,
   and the test run fails unless each of them passed, or when `POLI_CONTRACT` is not set.
-  The new error codes those two cases raise (`MISSING_ORG_CONTEXT`, `SESSION_EXPIRED`,
-  `ACCOUNT_DELETION_SCHEDULED`, `MFA_ENROLMENT_REQUIRED`, `NOT_A_MEMBER`,
-  `CLIENT_VERSION_UNSUPPORTED`) are carried verbatim in `PoliPageException.Code` and mapped
-  by their HTTP status; they have no `PoliPageErrorCode` constant.
+  The session error codes (`MISSING_ORG_CONTEXT`, `SESSION_EXPIRED`,
+  `MFA_ENROLMENT_REQUIRED`, `NOT_A_MEMBER`, `CLIENT_VERSION_UNSUPPORTED`) are carried
+  verbatim in `PoliPageException.Code` and mapped by their HTTP status; they have no
+  `PoliPageErrorCode` constant.
+
+### Removed
+
+- **Breaking:** `PoliPageErrorCode.Unknown` is no longer public. The SDK still sets
+  `PoliPageException.Code` to `UNKNOWN` where it did; see [MIGRATION.md](MIGRATION.md#unreleased).
 
 ## [0.19.0] - 2026-12-05
 

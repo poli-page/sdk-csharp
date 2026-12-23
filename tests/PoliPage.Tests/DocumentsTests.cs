@@ -156,7 +156,7 @@ public sealed class DocumentsTests
 
         var act = async () => await harness.Client.Documents.GetAsync(null!);
 
-        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("documentId");
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("id");
     }
 
     // ------------------------------------------------------------------ //
@@ -225,7 +225,7 @@ public sealed class DocumentsTests
 
         var act = async () => await harness.Client.Documents.DeleteAsync(null!);
 
-        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("documentId");
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("id");
     }
 
     // ------------------------------------------------------------------ //
@@ -319,7 +319,7 @@ public sealed class DocumentsTests
 
         var act = async () => await harness.Client.Documents.PreviewAsync(null!);
 
-        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("documentId");
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("id");
     }
 
     // ------------------------------------------------------------------ //
@@ -492,7 +492,7 @@ public sealed class DocumentsTests
 
         var act = async () => await harness.Client.Documents.ThumbnailsAsync(null!, new ThumbnailOptions());
 
-        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("documentId");
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("id");
     }
 
     // ------------------------------------------------------------------ //
@@ -663,7 +663,7 @@ public sealed class DocumentsTests
 
         var act = async () => await harness.Client.Documents.ProofAsync(null!);
 
-        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("documentId");
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("id");
     }
 
     private static void ShouldBeReadError(PoliPageException error)

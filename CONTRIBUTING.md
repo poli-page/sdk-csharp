@@ -51,6 +51,13 @@ in `policy.cancellationSdks`, and the `localProjectCheck` case is not run,
 since this SDK leaves the check of an empty `project` to the API. Because
 that last test counts the cases run before it, it fails when run alone.
 
+`CensusTests` runs the contract's census, which compares the public methods,
+parameters and error codes of the SDK with `contract.json`, both ways.
+`surface.map`, at the repository root, lists the files it reads. The test
+downloads `census.py` from the pinned commit and installs its requirements in a
+temporary virtual environment: it needs Python 3.9 or later (`python3`,
+`python` on Windows) and the network.
+
 ## Integration tests
 
 Integration tests live in `tests/PoliPage.IntegrationTests` and hit the

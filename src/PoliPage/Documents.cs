@@ -34,11 +34,11 @@ public sealed class Documents
     /// Retrieves the descriptor for a stored document, refreshing the presigned
     /// PDF URL. Use this when the original URL has expired (~15 min TTL).
     /// </summary>
-    /// <param name="documentId">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
+    /// <param name="id">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
     /// <param name="options">Optional per-call overrides (timeout, extra headers).</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     /// <returns>A fresh <see cref="DocumentDescriptor"/> with a new presigned URL.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="documentId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="id"/> is <see langword="null"/>.</exception>
     /// <exception cref="PoliPageNotFoundException">The document does not exist.</exception>
     /// <exception cref="PoliPageGoneException">The document was soft-deleted.</exception>
     /// <exception cref="PoliPageInvalidResponseException">The API answered a 2xx whose body is not JSON.</exception>
@@ -49,15 +49,15 @@ public sealed class Documents
     /// <see cref="Exception.InnerException"/>.
     /// </exception>
     public async Task<DocumentDescriptor> GetAsync(
-        string documentId,
+        string id,
         RequestOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         // Only null is refused: any other id, even empty, is URL-encoded into the path and
         // the API answers it (an empty id reaches no route: 404 NOT_FOUND).
-        ArgumentNullException.ThrowIfNull(documentId);
+        ArgumentNullException.ThrowIfNull(id);
 
-        var path = $"/v1/documents/{Uri.EscapeDataString(documentId)}";
+        var path = $"/v1/documents/{Uri.EscapeDataString(id)}";
 
         using var response = await _transport.GetAsync(
             path,
@@ -84,10 +84,10 @@ public sealed class Documents
     /// preserved on the CDN for the organisation's retention window. Idempotent: deleting
     /// an already-deleted document also resolves (the API answers <c>204</c>).
     /// </summary>
-    /// <param name="documentId">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
+    /// <param name="id">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
     /// <param name="options">Optional per-call overrides (timeout, extra headers).</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="documentId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="id"/> is <see langword="null"/>.</exception>
     /// <exception cref="PoliPageNotFoundException">The document does not exist.</exception>
     /// <exception cref="PoliPageException">Any other API failure.</exception>
     /// <exception cref="PoliPageException">
@@ -96,15 +96,15 @@ public sealed class Documents
     /// <see cref="Exception.InnerException"/>.
     /// </exception>
     public async Task DeleteAsync(
-        string documentId,
+        string id,
         RequestOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         // Only null is refused: any other id, even empty, is URL-encoded into the path and
         // the API answers it (an empty id reaches no route: 404 NOT_FOUND).
-        ArgumentNullException.ThrowIfNull(documentId);
+        ArgumentNullException.ThrowIfNull(id);
 
-        var path = $"/v1/documents/{Uri.EscapeDataString(documentId)}";
+        var path = $"/v1/documents/{Uri.EscapeDataString(id)}";
 
         using var response = await _transport.DeleteAsync(path, options, cancellationToken).ConfigureAwait(false);
         // SendAndMapErrorsAsync already throws on non-2xx; nothing more to do here.
@@ -115,11 +115,11 @@ public sealed class Documents
     /// Fetches an HTML preview of a stored document plus the page count from the
     /// <c>X-Document-Page-Count</c> response header.
     /// </summary>
-    /// <param name="documentId">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
+    /// <param name="id">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
     /// <param name="options">Optional per-call overrides (timeout, extra headers).</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     /// <returns>A <see cref="DocumentPreviewResult"/> with the full HTML body and page count.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="documentId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="id"/> is <see langword="null"/>.</exception>
     /// <exception cref="PoliPageNotFoundException">The document does not exist.</exception>
     /// <exception cref="PoliPageGoneException">The document was soft-deleted.</exception>
     /// <exception cref="PoliPageException">Any other API failure.</exception>
@@ -129,15 +129,15 @@ public sealed class Documents
     /// <see cref="Exception.InnerException"/>.
     /// </exception>
     public async Task<DocumentPreviewResult> PreviewAsync(
-        string documentId,
+        string id,
         RequestOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         // Only null is refused: any other id, even empty, is URL-encoded into the path and
         // the API answers it (an empty id reaches no route: 404 NOT_FOUND).
-        ArgumentNullException.ThrowIfNull(documentId);
+        ArgumentNullException.ThrowIfNull(id);
 
-        var path = $"/v1/documents/{Uri.EscapeDataString(documentId)}/preview";
+        var path = $"/v1/documents/{Uri.EscapeDataString(id)}/preview";
 
         using var response = await _transport.GetAsync(
             path,
@@ -152,7 +152,7 @@ public sealed class Documents
     /// <summary>
     /// Renders thumbnail images for each page of a stored document.
     /// </summary>
-    /// <param name="documentId">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
+    /// <param name="id">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
     /// <param name="thumbnailOptions">
     /// Optional width, format, quality and pages. <see langword="null"/>, or options with
     /// nothing set, sends <c>{}</c> so every API default applies.
@@ -160,7 +160,7 @@ public sealed class Documents
     /// <param name="options">Optional per-call overrides (timeout, extra headers).</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     /// <returns>One <see cref="Thumbnail"/> per page of the source document.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="documentId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="id"/> is <see langword="null"/>.</exception>
     /// <exception cref="PoliPageNotFoundException">The document does not exist.</exception>
     /// <exception cref="PoliPageInvalidResponseException">The API answered a 2xx whose body is not JSON.</exception>
     /// <exception cref="PoliPageException">Any other API failure.</exception>
@@ -170,16 +170,16 @@ public sealed class Documents
     /// <see cref="Exception.InnerException"/>.
     /// </exception>
     public async Task<IReadOnlyList<Thumbnail>> ThumbnailsAsync(
-        string documentId,
+        string id,
         ThumbnailOptions? thumbnailOptions = null,
         RequestOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         // Only null is refused: any other id, even empty, is URL-encoded into the path and
         // the API answers it (an empty id reaches no route: 404 NOT_FOUND).
-        ArgumentNullException.ThrowIfNull(documentId);
+        ArgumentNullException.ThrowIfNull(id);
 
-        var path = $"/v1/documents/{Uri.EscapeDataString(documentId)}/thumbnails";
+        var path = $"/v1/documents/{Uri.EscapeDataString(id)}/thumbnails";
         var idempotencyKey = options?.IdempotencyKey ?? Guid.NewGuid().ToString();
 
         // Why: the deployed API expects { "thumbnails": { ... } } so the server can extend the
@@ -213,11 +213,11 @@ public sealed class Documents
     /// <see cref="DocumentProofResult.Jws"/> (ES256). <c>Proof.Hashes.DataSha256</c> is the hash
     /// of the render's <c>data</c> in canonical form; the SDK has no helper to recompute it.
     /// </remarks>
-    /// <param name="documentId">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
+    /// <param name="id">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
     /// <param name="options">Optional per-call overrides (timeout, extra headers).</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     /// <returns>The proof and its signed form.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="documentId"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="id"/> is <see langword="null"/>.</exception>
     /// <exception cref="PoliPageNotFoundException">
     /// The document does not exist (<c>DOCUMENT_NOT_FOUND</c>), or it has no recorded hash
     /// (<c>PROOF_NOT_AVAILABLE</c>).
@@ -232,15 +232,15 @@ public sealed class Documents
     /// <see cref="Exception.InnerException"/>.
     /// </exception>
     public async Task<DocumentProofResult> ProofAsync(
-        string documentId,
+        string id,
         RequestOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         // Only null is refused: any other id, even empty, is URL-encoded into the path and
         // the API answers it (an empty id reaches no route: 404 NOT_FOUND).
-        ArgumentNullException.ThrowIfNull(documentId);
+        ArgumentNullException.ThrowIfNull(id);
 
-        var path = $"/v1/documents/{Uri.EscapeDataString(documentId)}/proof";
+        var path = $"/v1/documents/{Uri.EscapeDataString(id)}/proof";
 
         using var response = await _transport.GetAsync(
             path,

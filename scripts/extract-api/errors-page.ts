@@ -49,7 +49,7 @@ Every failure thrown by the SDK is a \`PoliPageException\` or a subclass: API er
 
 ## Wire-level codes
 
-These constants live on the static \`PoliPageErrorCode\` class. The API codes are the exact strings the API returns in its JSON error body (the \`error\` field); \`invalid_options\`, \`timeout\`, \`network_error\`, \`aborted\`, \`DOWNLOAD_FAILED\`, \`invalid_response\`, \`io_error\` and \`UNKNOWN\` are raised by the SDK itself; \`aborted\` is a cancellation of your own \`CancellationToken\` (see [Cancellation](../../production/cancellation/)). \`Code\` carries any other code the API returns, verbatim.
+These constants live on the static \`PoliPageErrorCode\` class. The API codes are the exact strings the API returns in its JSON error body (the \`error\` field); \`invalid_options\`, \`timeout\`, \`network_error\`, \`aborted\`, \`DOWNLOAD_FAILED\`, \`invalid_response\` and \`io_error\` are raised by the SDK itself; \`aborted\` is a cancellation of your own \`CancellationToken\` (see [Cancellation](../../production/cancellation/)). \`Code\` carries any other code the API returns, verbatim. \`UNKNOWN\`, the SDK's fallback when it has no more specific code, has no constant.
 
 \`IsRetryable()\` is \`true\` for \`network_error\`, \`timeout\`, a 5xx and a 429, except \`QUOTA_EXCEEDED\`, \`OVERAGE_CAP_EXCEEDED\` and \`STORAGE_ACCESS_DENIED\`, which waiting cannot fix; it is never \`true\` for \`aborted\` or \`DOWNLOAD_FAILED\`. The SDK retries by the same rule (see [Retries and idempotency](../../production/retries-and-idempotency/)).
 

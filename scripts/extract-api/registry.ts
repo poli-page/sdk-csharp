@@ -67,7 +67,6 @@ const COMMON_ERRORS = [
   'timeout',
   'network_error',
   'aborted',
-  'UNKNOWN',
 ] as const;
 const PREVIEW_ERRORS = [
   ...COMMON_ERRORS,
@@ -87,7 +86,6 @@ const AUTH_ERRORS = [
   'timeout',
   'network_error',
   'aborted',
-  'UNKNOWN',
   'invalid_response',
 ] as const;
 const DOCUMENT_ERRORS = [...COMMON_ERRORS, 'DOCUMENT_NOT_FOUND'] as const;
@@ -100,7 +98,7 @@ const INPUT_PARAM: PublicParam = {
     'The project, template and data to render (Project + Template + Data), plus optional Metadata, Format, Orientation and Locale.',
 };
 const DOCUMENT_ID_PARAM: PublicParam = {
-  name: 'documentId',
+  name: 'id',
   type: 'string',
   required: true,
   description: 'The server-issued document identifier (e.g. `doc_…`).',
@@ -207,7 +205,7 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
       'M:PoliPage.Documents.GetAsync(System.String,PoliPage.RequestOptions,System.Threading.CancellationToken)',
     exampleFile: 'documents-get.cs',
     signature:
-      'Task<DocumentDescriptor> GetAsync(string documentId, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+      'Task<DocumentDescriptor> GetAsync(string id, RequestOptions? options = null, CancellationToken cancellationToken = default)',
     parameters: [DOCUMENT_ID_PARAM, OPTIONS_PARAM, CANCEL_PARAM],
     returns: '`Task<DocumentDescriptor>` — the document, with a fresh `PresignedPdfUrl`.',
     errorCodes: [...DOCUMENT_ERRORS, 'DOCUMENT_GONE', 'invalid_response'],
@@ -219,7 +217,7 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
       'M:PoliPage.Documents.DeleteAsync(System.String,PoliPage.RequestOptions,System.Threading.CancellationToken)',
     exampleFile: 'documents-delete.cs',
     signature:
-      'Task DeleteAsync(string documentId, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+      'Task DeleteAsync(string id, RequestOptions? options = null, CancellationToken cancellationToken = default)',
     parameters: [DOCUMENT_ID_PARAM, OPTIONS_PARAM, CANCEL_PARAM],
     returns: '',
     errorCodes: DOCUMENT_ERRORS,
@@ -231,7 +229,7 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
       'M:PoliPage.Documents.PreviewAsync(System.String,PoliPage.RequestOptions,System.Threading.CancellationToken)',
     exampleFile: 'documents-preview.cs',
     signature:
-      'Task<DocumentPreviewResult> PreviewAsync(string documentId, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+      'Task<DocumentPreviewResult> PreviewAsync(string id, RequestOptions? options = null, CancellationToken cancellationToken = default)',
     parameters: [DOCUMENT_ID_PARAM, OPTIONS_PARAM, CANCEL_PARAM],
     returns: '`Task<DocumentPreviewResult>` — the HTML body (`Html`) and the page count (`PageCount`).',
     errorCodes: [...DOCUMENT_ERRORS, 'DOCUMENT_GONE'],
@@ -243,7 +241,7 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
       'M:PoliPage.Documents.ThumbnailsAsync(System.String,PoliPage.ThumbnailOptions,PoliPage.RequestOptions,System.Threading.CancellationToken)',
     exampleFile: 'documents-thumbnails.cs',
     signature:
-      'Task<IReadOnlyList<Thumbnail>> ThumbnailsAsync(string documentId, ThumbnailOptions? thumbnailOptions = null, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+      'Task<IReadOnlyList<Thumbnail>> ThumbnailsAsync(string id, ThumbnailOptions? thumbnailOptions = null, RequestOptions? options = null, CancellationToken cancellationToken = default)',
     parameters: [
       DOCUMENT_ID_PARAM,
       {
@@ -267,7 +265,7 @@ export const PUBLIC_METHODS: readonly PublicMethod[] = [
       'M:PoliPage.Documents.ProofAsync(System.String,PoliPage.RequestOptions,System.Threading.CancellationToken)',
     exampleFile: 'documents-proof.cs',
     signature:
-      'Task<DocumentProofResult> ProofAsync(string documentId, RequestOptions? options = null, CancellationToken cancellationToken = default)',
+      'Task<DocumentProofResult> ProofAsync(string id, RequestOptions? options = null, CancellationToken cancellationToken = default)',
     parameters: [DOCUMENT_ID_PARAM, OPTIONS_PARAM, CANCEL_PARAM],
     returns:
       '`Task<DocumentProofResult>` - the proof (`Proof`) and the same payload signed as a compact JWS (`Jws`). The SDK does not verify the signature.',
