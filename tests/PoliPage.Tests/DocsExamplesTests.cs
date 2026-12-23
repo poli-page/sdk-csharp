@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.Reflection;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using PoliPage.Tests.Contract;
 using Xunit;
@@ -81,7 +82,10 @@ public sealed class DocsExamplesTests
     public async Task Example_runs_against_the_contract_mock(string example)
     {
         var (_, cases, requests) = Rows.Single(r => r.Example == example);
-        await using var server = new MockServer(origin => [.. cases.SelectMany(id => Answers(id, origin))]);
+        // Looked up here: what the server throws while it builds its steps is lost.
+        var responses = cases.Select(Responses).ToList();
+        await using var server = new MockServer(
+            origin => [.. responses.SelectMany(r => ContractCaseRunner.BuildSteps(r, origin))]);
 
         await RunAsync(Path.GetFileName(example), new Uri(server.Origin));
 
@@ -90,11 +94,12 @@ public sealed class DocsExamplesTests
         server.Problems.Should().BeEmpty();
     }
 
-    private static List<MockStep> Answers(string id, string origin)
+    private static JsonArray Responses(string id)
     {
         var contract = ContractFile.Current;
         contract.UnavailableReason.Should().BeNull();
-        return ContractCaseRunner.BuildSteps(contract.SdkCases[id]["responses"]!.AsArray(), origin);
+        contract.SdkCases.Should().ContainKey(id);
+        return contract.SdkCases[id]["responses"]!.AsArray();
     }
 
     private static async Task RunAsync(string name, Uri mock)

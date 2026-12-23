@@ -22,12 +22,10 @@ public sealed partial class DocsPagesTests
         Docs + "support/migration.mdx",
     ];
 
-    /// <summary>The fences a page may hold, and their lines: commands and settings, no SDK code.</summary>
+    /// <summary>The fences a page may hold, and their lines: commands, no SDK code.</summary>
     private static readonly Dictionary<string, string[]> AllowedLines = new(StringComparer.Ordinal)
     {
         ["bash"] = ["export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your full key"],
-        ["yaml"] = [],
-        ["json"] = [],
     };
 
     public static TheoryData<string> PageNames => new(Pages);
