@@ -25,6 +25,14 @@ public sealed class EveryCasePassedLast : ITestCaseOrderer
         => testCases.OrderBy(t => t.TestMethod.Method.Name == nameof(ContractTests.Every_sdk_case_passed));
 }
 
+/// <summary>
+/// The cases keep the contract's attempt timeouts, mostly 1 s, which a small runner can miss
+/// while other tests take its threads: they run alone.
+/// </summary>
+[CollectionDefinition(nameof(ContractTests), DisableParallelization = true)]
+public sealed class ContractRunsAlone;
+
+[Collection(nameof(ContractTests))]
 [TestCaseOrderer("PoliPage.Tests.Contract.EveryCasePassedLast", "PoliPage.Tests")]
 public sealed class ContractTests
 {
