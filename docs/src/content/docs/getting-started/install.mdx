@@ -3,6 +3,9 @@ title: Install
 description: How to install the Poli Page .NET SDK from NuGet.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import clientExample from '@examples/docs/client.cs?raw';
+
 The Poli Page .NET SDK ships as the `PoliPage` package on NuGet. It targets `net8.0` (LTS) and `net10.0` (LTS) and runs on Linux, macOS, and Windows.
 
 ## Install with the .NET CLI
@@ -25,14 +28,7 @@ The SDK targets `net8.0` and `net10.0`. CI exercises both on Ubuntu, plus `net10
 
 ## Example
 
-```csharp
-using PoliPage;
-
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-});
-```
+<Code code={clientExample} lang="csharp" />
 
 ## See also
 - [Quick start](../quick-start/)

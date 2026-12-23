@@ -564,7 +564,7 @@ internal static partial class ContractCaseRunner
     // The mock's answers
     // ------------------------------------------------------------------ //
 
-    private static List<MockStep> BuildSteps(JsonArray responses, string origin)
+    internal static List<MockStep> BuildSteps(JsonArray responses, string origin)
     {
         var steps = new List<MockStep>();
         for (var i = 0; i < responses.Count; i++)
