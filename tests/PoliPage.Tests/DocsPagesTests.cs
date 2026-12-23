@@ -36,6 +36,8 @@ public sealed partial class DocsPagesTests
 
     public static TheoryData<string> PageNames => new(Pages);
 
+    public static TheoryData<string> DocsPageNames => new(Pages.Where(p => p.StartsWith(Docs, StringComparison.Ordinal)));
+
     [GeneratedRegex(
         @"(?:<!-- example: (?<file>\S+) -->\n)?^```(?<lang>[^\n]*)\n(?<body>.*?)^```$",
         RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture,
@@ -83,11 +85,14 @@ public sealed partial class DocsPagesTests
     }
 
     [Theory]
-    [MemberData(nameof(PageNames))]
+    [MemberData(nameof(DocsPageNames))]
     public void Embedded_example_exists_and_is_shown(string page)
     {
         var text = Read(page);
-        foreach (Match import in RawImport().Matches(text))
+        var imports = RawImport().Matches(text);
+
+        imports.Should().NotBeEmpty();
+        foreach (Match import in imports)
         {
             File.Exists(Full("examples/" + import.Groups["file"].Value)).Should().BeTrue(import.Value);
             text.Should().Contain($"<Code code={{{import.Groups["name"].Value}}} lang=\"csharp\" />");

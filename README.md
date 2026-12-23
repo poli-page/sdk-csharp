@@ -34,6 +34,7 @@ Targets `net8.0` (LTS) and `net10.0` (LTS). Zero runtime dependencies beyond `Mi
 
 Set `POLI_PAGE_API_KEY` to a `sandbox` key of a fresh organization (`pp_sandbox_…`, see [Authentication & environments](#authentication--environments)), then:
 
+<!-- example: examples/docs/quick-start.cs -->
 ```csharp
 using PoliPage;
 
@@ -71,29 +72,66 @@ It walks nine steps: `Render.PdfAsync` → `Render.PdfStreamAsync` → `RenderTo
 
 ### URL output — render and store, then download later
 
+<!-- example: examples/render-document.cs -->
 ```csharp
+// Demonstrates: client.Render.DocumentAsync(input) — renders and stores the
+// document, returns its descriptor without downloading the PDF.
+using PoliPage;
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+});
+
 DocumentDescriptor doc = await client.Render.DocumentAsync(new RenderInput
 {
     Project  = "billing",
     Template = "invoice",
-    Data     = new { invoiceNumber = "INV-001" },
+    Data     = new Dictionary<string, object>
+    {
+        { "invoiceNumber", "INV-001" },
+        { "total", 1280 },
+    },
 });
-// doc.DocumentId, doc.Environment, doc.PageCount, doc.SizeBytes, doc.PresignedPdfUrl
+
+Console.WriteLine($"{doc.DocumentId}: {doc.PageCount} page(s), {doc.SizeBytes} bytes");
+Console.WriteLine($"PDF (until {doc.ExpiresAt:u}): {doc.PresignedPdfUrl}");
+
+// Fetch the bytes later through the SDK's download transport.
+byte[] pdf = await doc.DownloadPdfAsync();
 ```
 
 ### Dependency injection — register with `IServiceCollection`
 
+<!-- example: examples/docs/dependency-injection.cs -->
 ```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using PoliPage;
+
+var builder = Host.CreateApplicationBuilder(args);
+
 builder.Services.AddPoliPage(options =>
 {
     options.ApiKey = builder.Configuration["PoliPage:ApiKey"]!;
 });
+builder.Services.AddTransient<InvoiceService>();
 
-// Inject as PoliPageClient anywhere
+using var host = builder.Build();
+
+var invoices = host.Services.GetRequiredService<InvoiceService>();
+byte[] pdf = await invoices.RenderAsync("INV-001", CancellationToken.None);
+
+// Inject PoliPageClient anywhere
 public class InvoiceService(PoliPageClient poliPage)
 {
-    public Task<byte[]> RenderAsync(Invoice invoice, CancellationToken ct) =>
-        poliPage.Render.PdfAsync(new RenderInput { /* … */ }, cancellationToken: ct);
+    public Task<byte[]> RenderAsync(string invoiceNumber, CancellationToken ct) =>
+        poliPage.Render.PdfAsync(new RenderInput
+        {
+            Project  = "billing",
+            Template = "invoice",
+            Data     = new { invoiceNumber },
+        }, cancellationToken: ct);
 }
 ```
 
@@ -101,7 +139,15 @@ public class InvoiceService(PoliPageClient poliPage)
 
 Every render produces a stored document, accessible via `DocumentId` for later download or thumbnails.
 
+<!-- example: examples/docs/stored-documents.cs -->
 ```csharp
+using PoliPage;
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+});
+
 // 1. Render and store
 var doc = await client.Render.DocumentAsync(new RenderInput
 {
@@ -111,8 +157,8 @@ var doc = await client.Render.DocumentAsync(new RenderInput
     Metadata = new RenderMetadata { ["customerId"] = "cust_123" },
 });
 
-// 2. Persist the document ID
-await db.Invoices.UpdateAsync("INV-001", doc.DocumentId);
+// 2. Persist the document ID (in your database; a file here)
+await File.WriteAllTextAsync("INV-001.documentId", doc.DocumentId);
 
 // 3. Later, fetch a fresh presigned URL + download
 var fresh = await client.Documents.GetAsync(doc.DocumentId);
@@ -133,9 +179,17 @@ The presigned URL has a ~15-minute TTL. If `DownloadPdfAsync` throws `PoliPageDo
 
 Poli Page records the SHA-256 of every PDF it generates. `DocumentDescriptor.Sha256` carries it (`null` for a document with no recorded hash, and for a descriptor from an API older than 0.19).
 
+<!-- example: examples/docs/document-integrity.cs -->
 ```csharp
+using PoliPage;
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+});
+
 // The proof of a document's generation, and the same payload signed by Poli Page
-DocumentProofResult result = await client.Documents.ProofAsync(doc.DocumentId);
+DocumentProofResult result = await client.Documents.ProofAsync("doc_abc123");
 Console.WriteLine(result.Proof.Hashes.PdfSha256);
 Console.WriteLine(result.Jws); // compact JWS (ES256)
 
@@ -196,7 +250,21 @@ Every render method takes a `RenderInput`: `Project`, `Template` and `Data` (req
 
 All options live on `PoliPageClientOptions` and are passed to the constructor or the `AddPoliPage` extension. Per-call options (`IdempotencyKey`, `RequestTimeout`, `Headers`) are passed to individual methods as the optional `RequestOptions` argument.
 
+<!-- example: examples/docs/configuration-overrides.cs -->
 ```csharp
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using PoliPage;
+
+var httpClientFactory = new ServiceCollection()
+    .AddHttpClient()
+    .BuildServiceProvider()
+    .GetRequiredService<IHttpClientFactory>();
+using var loggerFactory = LoggerFactory.Create(b => b.AddConsole());
+using var meter = new Meter("billing");
+var retries = meter.CreateCounter<int>("poli.retry");
+
 var client = new PoliPageClient(new PoliPageClientOptions
 {
     ApiKey         = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
@@ -206,16 +274,24 @@ var client = new PoliPageClient(new PoliPageClientOptions
     RequestTimeout = TimeSpan.FromSeconds(60),
     HttpClient     = httpClientFactory.CreateClient("poli-page"),
     Logger         = loggerFactory.CreateLogger<PoliPageClient>(),
-    OnRetry        = evt => metrics.Counter("poli.retry").Add(1, ("attempt", evt.Attempt)),
-    OnError        = ex  => sentry.CaptureException(ex),
+    OnRetry        = evt => retries.Add(1, new KeyValuePair<string, object?>("attempt", evt.Attempt)),
+    OnError        = ex  => Console.Error.WriteLine(ex),
 });
+
+var input = new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
+};
+var traceId = Guid.NewGuid().ToString();
 
 // Per-call overrides
 var pdf = await client.Render.PdfAsync(input, new RequestOptions
 {
     IdempotencyKey = "inv-INV-001",
     RequestTimeout = TimeSpan.FromSeconds(5),
-    Headers        = { ["X-Trace-Id"] = traceId },
+    Headers        = new Dictionary<string, string> { ["X-Trace-Id"] = traceId },
 });
 ```
 
@@ -236,19 +312,33 @@ var pdf = await client.Render.PdfAsync(input, new RequestOptions
 
 The SDK throws `PoliPageException` for every failure: API errors, network failures, timeouts, a cancellation (`aborted`), download failures, invalid responses, file write failures and invalid options. The base type carries `Code`, `StatusCode`, `Message`, `RequestId`, and `InnerException`. Subclasses route common cases for `catch`-based branching:
 
+<!-- example: examples/docs/error-handling.cs -->
 ```csharp
+using PoliPage;
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+});
+
+var input = new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
+};
+
 try
 {
     var pdf = await client.Render.PdfAsync(input);
 }
-catch (PoliPageAuthException)          { await RefreshCredentialsAsync(); }
-catch (PoliPageRateLimitException ex)  { await QueueForLaterAsync(ex.RetryAfter); }
-catch (PoliPageNotFoundException)      { return NotFound(); }
-catch (PoliPageValidationException ex) { return BadRequest(ex.Message); }
+catch (PoliPageAuthException ex)       { Console.Error.WriteLine($"Check the API key: {ex.Message}"); }
+catch (PoliPageRateLimitException ex)  { Console.Error.WriteLine($"Retry after {ex.RetryAfter}"); }
+catch (PoliPageNotFoundException ex)   { Console.Error.WriteLine($"Not found: {ex.Message}"); }
+catch (PoliPageValidationException ex) { Console.Error.WriteLine($"Bad input: {ex.Message}"); }
 catch (PoliPageException ex)
 {
-    logger.LogError(ex, "Poli Page error: code={Code} status={Status} requestId={RequestId}",
-        ex.Code, ex.StatusCode, ex.RequestId);
+    Console.Error.WriteLine($"Poli Page error: code={ex.Code} status={ex.StatusCode} requestId={ex.RequestId}");
     throw;
 }
 ```
@@ -273,7 +363,22 @@ Every subclass exposes the same `Code`, `StatusCode`, `Message`, and `RequestId`
 
 Every async method accepts a `CancellationToken`. Pass one to abort a render in flight:
 
+<!-- example: examples/docs/cancellation.cs -->
 ```csharp
+using PoliPage;
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+});
+
+var input = new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
+};
+
 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
 var pdf = await client.Render.PdfAsync(input, cancellationToken: cts.Token);
@@ -289,7 +394,13 @@ The default per-attempt timeout is 60 seconds, configurable via `PoliPageClientO
 
 The SDK integrates with `Microsoft.Extensions.Logging.ILogger<PoliPageClient>`:
 
+<!-- example: examples/docs/logging.cs -->
 ```csharp
+using Microsoft.Extensions.Logging;
+using PoliPage;
+
+using var loggerFactory = LoggerFactory.Create(b => b.AddConsole());
+
 var client = new PoliPageClient(new PoliPageClientOptions
 {
     ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
@@ -301,17 +412,29 @@ One DEBUG entry per HTTP attempt, one WARN per retry, one ERROR per terminal fai
 
 For SDK-level events, register hooks:
 
+<!-- example: examples/docs/event-hooks.cs -->
 ```csharp
-new PoliPageClientOptions
+using System.Diagnostics.Metrics;
+using PoliPage;
+
+using var meter = new Meter("billing");
+var retries = meter.CreateCounter<int>("poli.retry");
+
+var options = new PoliPageClientOptions
 {
-    OnRetry = evt   => metrics.Counter("poli.retry").Add(1, ("attempt", evt.Attempt)),
-    OnError = error => sentry.CaptureException(error),
+    ApiKey  = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+    OnRetry = evt   => retries.Add(1, new KeyValuePair<string, object?>("attempt", evt.Attempt)),
+    OnError = error => Console.Error.WriteLine(error),
 };
+var client = new PoliPageClient(options);
 ```
 
 Hooks are synchronous, optional, and exception-safe — a hook that throws never breaks the request. For full HTTP-level inspection (headers + body), pass a custom `HttpClient` configured with a `DelegatingHandler`:
 
+<!-- example: examples/docs/tracing-handler.cs -->
 ```csharp
+using PoliPage;
+
 var handler = new TracingHandler { InnerHandler = new SocketsHttpHandler() };
 var http    = new HttpClient(handler);
 
@@ -320,6 +443,17 @@ var client = new PoliPageClient(new PoliPageClientOptions
     ApiKey     = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
     HttpClient = http,
 });
+
+public class TracingHandler : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var response = await base.SendAsync(request, cancellationToken);
+        Console.WriteLine($"{request.Method} {request.RequestUri} -> {(int)response.StatusCode}");
+        return response;
+    }
+}
 ```
 
 The SDK emits one OpenTelemetry activity per HTTP attempt under the source name `PoliPage` — register it on your `TracerProviderBuilder` to capture spans automatically.
@@ -328,7 +462,22 @@ The SDK emits one OpenTelemetry activity per HTTP attempt under the source name 
 
 The SDK retries on **5xx**, **429**, **network errors**, and **timeouts**, except `QUOTA_EXCEEDED`, `OVERAGE_CAP_EXCEEDED` and `STORAGE_ACCESS_DENIED`, which waiting cannot fix. A `Retry-After` header (integer seconds or an HTTP-date, clamped to 0–30 s) sets the delay; otherwise the backoff is `RetryDelay × 2^(n-1)` with jitter in `[0.5, 1.5)`. The presigned download is never retried, and the HTTP stack never resends a request behind the SDK's back. Every POST sends an auto-generated `Idempotency-Key` (UUID v4), the same on every attempt; pass `RequestOptions.IdempotencyKey` to override:
 
+<!-- example: examples/docs/idempotency-key.cs -->
 ```csharp
+using PoliPage;
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+});
+
+var input = new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
+};
+
 await client.Render.PdfAsync(input, new RequestOptions { IdempotencyKey = "inv-INV-001" });
 ```
 
@@ -349,13 +498,23 @@ Consumers should enable `<Nullable>enable</Nullable>` and `<TreatWarningsAsError
 
 Parallel requests fan out cleanly via `Task.WhenAll`:
 
+<!-- example: examples/docs/parallel-renders.cs -->
 ```csharp
-var tasks = invoices.Select(inv =>
+using PoliPage;
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+});
+
+string[] invoiceNumbers = ["INV-001", "INV-002"];
+
+var tasks = invoiceNumbers.Select(invoiceNumber =>
     client.Render.DocumentAsync(new RenderInput
     {
         Project  = "billing",
         Template = "invoice",
-        Data     = inv.ToData(),
+        Data     = new { invoiceNumber },
     }));
 
 DocumentDescriptor[] results = await Task.WhenAll(tasks);

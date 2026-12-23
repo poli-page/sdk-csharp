@@ -1,3 +1,6 @@
+// Loads the built examples and reads the request off HttpClient's diagnostic event: reflection, never trimmed.
+#pragma warning disable IL2026, IL2075
+
 using System.Diagnostics;
 using System.Reflection;
 using FluentAssertions;
@@ -11,7 +14,7 @@ namespace PoliPage.Tests;
 /// all process-wide: they run alone.
 /// </summary>
 [CollectionDefinition(nameof(DocsExamplesTests), DisableParallelization = true)]
-public sealed class DocsExamplesCollection;
+public sealed class DocsExamplesRunAlone;
 
 /// <summary>
 /// Runs every program of <c>examples/</c>, as built by <c>Examples.csproj</c>, against the

@@ -3,6 +3,10 @@ title: Configuration
 description: Per-client options for timeouts, retries, observability hooks, and HttpClient injection.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import injectedHttpClientExample from '@examples/docs/injected-http-client.cs?raw';
+import clientOptionsExample from '@examples/docs/client-options.cs?raw';
+
 The `PoliPageClient` constructor accepts a `PoliPageClientOptions` record. Every property is optional except `ApiKey`. Defaults match the canonical SDK behaviour shared by every Poli Page SDK.
 
 ## Available options
@@ -21,33 +25,11 @@ The `PoliPageClient` constructor accepts a `PoliPageClientOptions` record. Every
 
 When `HttpClient` is supplied via `PoliPageClientOptions.HttpClient`, the caller retains ownership and the SDK never disposes it. The client ignores the supplied instance's `BaseAddress` — it builds absolute URIs from `BaseUrl` instead — so the same `HttpClient` can safely be shared with non-Poli-Page traffic.
 
-```csharp
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey     = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-    HttpClient = httpClientFactory.CreateClient("poli-page"),
-});
-```
+<Code code={injectedHttpClientExample} lang="csharp" />
 
 ## Example
 
-```csharp
-using Microsoft.Extensions.Logging;
-using PoliPage;
-
-var loggerFactory = LoggerFactory.Create(b => b.AddConsole());
-
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey         = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-    RequestTimeout = TimeSpan.FromSeconds(30),
-    MaxRetries     = 3,
-    RetryDelay     = TimeSpan.FromMilliseconds(250),
-    Logger         = loggerFactory.CreateLogger<PoliPageClient>(),
-    OnRetry        = evt => Console.WriteLine($"retry attempt={evt.Attempt} delay={evt.Delay}"),
-    OnError        = ex  => Console.Error.WriteLine($"terminal failure: {ex.Message}"),
-});
-```
+<Code code={clientOptionsExample} lang="csharp" />
 
 ## See also
 - [Authentication](../authentication/)

@@ -28,7 +28,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PoliPage\PoliPage.csproj" />
     <!-- DocsExamplesTests runs the examples' assemblies: built first, not referenced. -->
-    <ProjectReference Include="..\..\examples\Examples.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
+    <ProjectReference Include="..\..\examples\Examples.csproj" ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework" />
   </ItemGroup>
 
   <ItemGroup>
