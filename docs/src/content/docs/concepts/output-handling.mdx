@@ -3,36 +3,27 @@ title: Output handling
 description: Receive PDF bytes in memory, as a stream, written to disk, or stored server-side.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import renderPdfExample from '@examples/render-pdf.cs?raw';
+import renderPdfStreamExample from '@examples/render-pdf-stream.cs?raw';
+import writeToFileExample from '@examples/docs/write-to-file.cs?raw';
+import renderDocumentExample from '@examples/render-document.cs?raw';
+import documentRetentionExample from '@examples/docs/document-retention.cs?raw';
+import renderToFileExample from '@examples/render-to-file.cs?raw';
+
 The SDK gives you four ways to handle a rendered PDF: in-memory `byte[]`, a `Stream`, a write-to-disk helper, or a stored document on the server. Pick the one that matches how your code consumes the output.
 
 ## In-memory (`Render.PdfAsync`)
 
-```csharp
-byte[] pdf = await client.Render.PdfAsync(new RenderInput
-{
-    Project  = "billing",
-    Template = "invoice",
-    Data     = new Dictionary<string, object> { { "invoiceNumber", "INV-001" } },
-});
-// `pdf` is a byte[] — write, upload, return as-is.
-```
+<Code code={renderPdfExample} lang="csharp" />
 
 Best for documents that fit comfortably in process memory.
 
 ## Streaming (`Render.PdfStreamAsync`)
 
-For large PDFs or piping straight to an HTTP response or object store, use `PdfStreamAsync` and keep memory bounded. The returned `Stream` is the underlying HTTP response body — dispose it when you're done.
+For large PDFs or piping straight to an HTTP response or object store, use `PdfStreamAsync` and keep memory bounded. The returned `Stream` is the underlying HTTP response body — dispose it when you're done. The example copies it to a file; in ASP.NET Core, copy it to `Response.Body` the same way.
 
-```csharp
-await using Stream stream = await client.Render.PdfStreamAsync(new RenderInput
-{
-    Project  = "billing",
-    Template = "invoice",
-    Data     = new Dictionary<string, object> { { "invoiceNumber", "INV-001" } },
-});
-
-await stream.CopyToAsync(Response.Body);
-```
+<Code code={renderPdfStreamExample} lang="csharp" />
 
 ## Write to file (`PoliPageClient.RenderToFileAsync`)
 
@@ -42,67 +33,23 @@ When the path is a symbolic link, the file it points at is replaced and the link
 
 A file it cannot write (a directory it cannot create, a denied access, a full disk) throws `PoliPageException` with `Code == PoliPageErrorCode.IoError` and the message `Failed to write PDF: <reason>`, the file system's exception as `InnerException`. It is never retried.
 
-```csharp
-await client.RenderToFileAsync(
-    new RenderInput
-    {
-        Project  = "billing",
-        Template = "invoice",
-        Data     = new Dictionary<string, object> { { "invoiceNumber", "INV-001" } },
-    },
-    "./invoices/INV-001.pdf");
-```
+<Code code={writeToFileExample} lang="csharp" />
 
 ## Server-side storage (`Render.DocumentAsync`)
 
 When you want the PDF to live on Poli Page's servers (for later download, preview, or thumbnails), use `Render.DocumentAsync`. It returns a `DocumentDescriptor` with `DocumentId`, `PresignedPdfUrl`, and a `DownloadPdfAsync` method.
 
-```csharp
-DocumentDescriptor doc = await client.Render.DocumentAsync(new RenderInput
-{
-    Project  = "billing",
-    Template = "invoice",
-    Data     = new Dictionary<string, object> { { "invoiceNumber", "INV-001" } },
-});
-
-byte[] pdf = await doc.DownloadPdfAsync();
-```
+<Code code={renderDocumentExample} lang="csharp" />
 
 `PresignedPdfUrl` has a ~15-minute TTL. If it expires, call `client.Documents.GetAsync(documentId)` to refresh.
 
 `Storage` says how the document is kept: `ephemeral` or `permanent` (the storage policy is set in the dashboard; any other value the API returns is passed through unchanged). An ephemeral document is deleted at `DeleteAfter`, so an application that needs the PDF downloads it right after the render. `DeleteAfter` is `null` for a permanent document. The SDK never compares `DeleteAfter` with its own clock: once the document is deleted, `Documents.GetAsync` throws `PoliPageException` with `Code == PoliPageErrorCode.DocumentGone` (`410`). Both are `null` for a descriptor from an API older than 0.26, which does not send them.
 
-```csharp
-if (doc.Storage == "ephemeral")
-{
-    // Deleted at doc.DeleteAfter: keep a copy now.
-    await File.WriteAllBytesAsync("./invoices/INV-001.pdf", await doc.DownloadPdfAsync());
-}
-```
+<Code code={documentRetentionExample} lang="csharp" />
 
 ## Example
 
-```csharp
-using PoliPage;
-
-var client = new PoliPageClient(new PoliPageClientOptions
-{
-    ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
-});
-
-await client.RenderToFileAsync(
-    new RenderInput
-    {
-        Project  = "billing",
-        Template = "invoice",
-        Data     = new Dictionary<string, object>
-        {
-            { "invoiceNumber", "INV-001" },
-            { "total", 1280 },
-        },
-    },
-    "./invoices/INV-001.pdf");
-```
+<Code code={renderToFileExample} lang="csharp" />
 
 ## See also
 - [Cancellation](../../production/cancellation/)

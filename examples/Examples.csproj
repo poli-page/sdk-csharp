@@ -6,7 +6,7 @@
     top-level statements, and a project can hold only one of those, so the project builds
     itself once per file: the outer build fans out to one inner build per file
     (Example=<name>, a name being unique across both folders). Nothing is excluded or
-    stubbed; the files stay as the docs site shows them, and
+    stubbed; the files stay as the docs site and the README show them, and
     DocsExamplesTests runs each of them.
   -->
   <Import Sdk="Microsoft.NET.Sdk" Project="Sdk.props" />
@@ -18,9 +18,9 @@
     <IsPackable>false</IsPackable>
     <IsPublishable>false</IsPublishable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <!-- Same opt-out as samples/Demo: examples are teaching code, not shipped surface; CA1861 stays off because a one-shot snippet keeps its inline array. -->
+    <!-- Same opt-out as samples/Demo: examples are teaching code, not shipped surface; CA1861 stays off because a one-shot snippet keeps its inline array, CA1050 because a program declares its own class after its statements, with no namespace. -->
     <EnablePoliPageAnalyzers>false</EnablePoliPageAnalyzers>
-    <NoWarn>$(NoWarn);CS1591;CA1303;CA1305;CA1812;CA1031;CA1861</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;CA1303;CA1305;CA1812;CA1031;CA1861;CA1050</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Example)' != ''">
@@ -36,7 +36,7 @@
   <ItemGroup>
     <!-- Example and ExampleDir are dropped for the reference so the SDK is built once, not once per example (parallel builds of one obj/ race). -->
     <ProjectReference Include="..\src\PoliPage\PoliPage.csproj" GlobalPropertiesToRemove="Example;ExampleDir" />
-    <!-- Logging, as an ASP.NET Core application has it. -->
+    <!-- Dependency injection, hosting, logging and HttpClient factory, as an ASP.NET Core application has them. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 

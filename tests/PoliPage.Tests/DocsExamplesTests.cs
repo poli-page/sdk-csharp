@@ -3,7 +3,6 @@
 
 using System.Diagnostics;
 using System.Reflection;
-using System.Text.Json.Nodes;
 using FluentAssertions;
 using PoliPage.Tests.Contract;
 using Xunit;
@@ -26,10 +25,14 @@ public sealed class DocsExamplesRunAlone;
 public sealed class DocsExamplesTests
 {
     private const string Render = "POST /v1/render";
-    // The presigned download of the document in the contract's answers.
-    private const string Storage = "GET /storage/7c2e9a41-5b3d-4f8e-a1c6-2d9b0e4f7a53.pdf";
-    // The id of the document the examples type in.
+    // The id of the document in the contract's answers, and the one the examples type in.
+    private const string StoredId = "7c2e9a41-5b3d-4f8e-a1c6-2d9b0e4f7a53";
+    private const string Storage = $"GET /storage/{StoredId}.pdf";
+    private const string Stored = "/v1/documents/" + StoredId;
     private const string Document = "/v1/documents/doc_abc123";
+
+    /// <summary>The storage's answer alone, where no case gives it by itself.</summary>
+    private const string Pdf = "pdf";
 
     // Example, the contract cases that answer it in order, the requests it must send.
     private static readonly (string Example, string[] Cases, string[] Requests)[] Rows =
@@ -47,21 +50,37 @@ public sealed class DocsExamplesTests
         ("render-pdf", ["render.pdf.ok"], [Render, Storage]),
         ("render-preview", ["render.preview.ok"], ["POST /v1/preview"]),
         ("render-to-file", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/cancellation", ["render.pdf.ok"], [Render, Storage]),
         ("docs/cancellation-example", ["render.pdf.ok"], [Render, Storage]),
         ("docs/cancellation-token", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/client", [], []),
+        ("docs/client-options", [], []),
+        ("docs/configuration-overrides", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/dependency-injection", ["render.pdf.ok"], [Render, Storage]),
         ("docs/disable-retries", [], []),
+        ("docs/document-integrity", ["documents.proof.ok", "documents.verify.ok"],
+            [$"GET {Document}/proof", "POST /v1/integrity/verify"]),
+        ("docs/document-retention", ["render.pdf.ok"], [Render, Storage]),
         ("docs/download-errors", ["render.pdf.ok"], [Render, Storage]),
         ("docs/error-handling", ["render.pdf.ok"], [Render, Storage]),
         ("docs/event-hooks", [], []),
         ("docs/first-render", ["render.pdf.ok"], [Render, Storage]),
         ("docs/idempotency-key", ["render.pdf.ok"], [Render, Storage]),
-        ("docs/logging", [], []),
+        ("docs/injected-http-client", [], []),
+        ("docs/logging", ["render.pdf.ok"], [Render, Storage]),
         ("docs/observability", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/parallel-renders", ["render.document.ok", "render.document.ok"], [Render, Render]),
         ("docs/quick-start", ["render.pdf.ok"], [Render, Storage]),
         ("docs/quota-exceeded", ["render.pdf.ok"], [Render, Storage]),
         ("docs/render-errors", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/render-options", ["render.pdf.ok"], [Render, Storage]),
         ("docs/rethrow-cancellation", ["render.pdf.ok"], [Render, Storage]),
         ("docs/retry-policy", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/stored-documents",
+            ["render.document.ok", "documents.get.ok", Pdf, "documents.thumbnails.ok", "documents.delete.ok"],
+            [Render, "GET " + Stored, Storage, $"POST {Stored}/thumbnails", "DELETE " + Stored]),
+        ("docs/tracing-handler", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/write-to-file", ["render.pdf.ok"], [Render, Storage]),
     ];
 
     public static TheoryData<string> Examples => new(Rows.Select(r => r.Example));
@@ -82,10 +101,12 @@ public sealed class DocsExamplesTests
     public async Task Example_runs_against_the_contract_mock(string example)
     {
         var (_, cases, requests) = Rows.Single(r => r.Example == example);
-        // Looked up here: what the server throws while it builds its steps is lost.
-        var responses = cases.Select(Responses).ToList();
-        await using var server = new MockServer(
-            origin => [.. responses.SelectMany(r => ContractCaseRunner.BuildSteps(r, origin))]);
+        // Checked here: the mock builds its answers while it serves, where a failure is lost.
+        var contract = ContractFile.Current;
+        if (cases.Length > 0)
+            contract.UnavailableReason.Should().BeNull();
+        cases.Where(id => id != Pdf).Should().BeSubsetOf(contract.SdkCases.Keys);
+        await using var server = new MockServer(origin => [.. cases.SelectMany(id => Answers(id, origin))]);
 
         await RunAsync(Path.GetFileName(example), new Uri(server.Origin));
 
@@ -94,12 +115,12 @@ public sealed class DocsExamplesTests
         server.Problems.Should().BeEmpty();
     }
 
-    private static JsonArray Responses(string id)
+    private static List<MockStep> Answers(string id, string origin)
     {
-        var contract = ContractFile.Current;
-        contract.UnavailableReason.Should().BeNull();
-        contract.SdkCases.Should().ContainKey(id);
-        return contract.SdkCases[id]["responses"]!.AsArray();
+        if (id == Pdf)
+            return [TransportTestSupport.Bytes(200, TransportTestSupport.Pdf, "application/pdf")];
+
+        return ContractCaseRunner.BuildSteps(ContractFile.Current.SdkCases[id]["responses"]!.AsArray(), origin);
     }
 
     private static async Task RunAsync(string name, Uri mock)
@@ -112,6 +133,7 @@ public sealed class DocsExamplesTests
         var previous = Directory.GetCurrentDirectory();
         Directory.SetCurrentDirectory(work.FullName);
         Environment.SetEnvironmentVariable("POLI_PAGE_API_KEY", TransportTestSupport.ApiKey);
+        Environment.SetEnvironmentVariable("PoliPage__ApiKey", TransportTestSupport.ApiKey);
         await File.WriteAllBytesAsync("invoice.pdf", TransportTestSupport.Pdf);
         using var redirect = new ApiRedirect(mock);
         try
@@ -122,6 +144,7 @@ public sealed class DocsExamplesTests
         finally
         {
             Environment.SetEnvironmentVariable("POLI_PAGE_API_KEY", null);
+            Environment.SetEnvironmentVariable("PoliPage__ApiKey", null);
             Directory.SetCurrentDirectory(previous);
             work.Delete(recursive: true);
         }

@@ -5,8 +5,9 @@ using Xunit;
 namespace PoliPage.Tests;
 
 /// <summary>
-/// The pages hold no C# of their own: a page imports a file of <c>examples/</c>, which
-/// <see cref="DocsExamplesTests"/> runs.
+/// The pages hold no C# of their own: a docs page imports a file of <c>examples/</c>, which
+/// <see cref="DocsExamplesTests"/> runs. GitHub cannot include a file, so a README fence is a
+/// copy of one, under <c>&lt;!-- example: path --&gt;</c>.
 /// </summary>
 public sealed partial class DocsPagesTests
 {
@@ -14,6 +15,12 @@ public sealed partial class DocsPagesTests
 
     private static readonly string[] Pages =
     [
+        "README.md",
+        Docs + "concepts/authentication.mdx",
+        Docs + "concepts/configuration.mdx",
+        Docs + "concepts/output-handling.mdx",
+        Docs + "concepts/render-modes.mdx",
+        Docs + "getting-started/install.mdx",
         Docs + "getting-started/quick-start.mdx",
         Docs + "production/cancellation.mdx",
         Docs + "production/errors.mdx",
@@ -25,13 +32,23 @@ public sealed partial class DocsPagesTests
     /// <summary>The fences a page may hold, and their lines: commands, no SDK code.</summary>
     private static readonly Dictionary<string, string[]> AllowedLines = new(StringComparer.Ordinal)
     {
-        ["bash"] = ["export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your full key"],
+        ["bash"] =
+        [
+            "dotnet add package PoliPage",
+            "dotnet run --project samples/Demo",
+            "export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your full key",
+        ],
     };
+
+    /// <summary>Fences that are no SDK code and no command: left as they are.</summary>
+    private static readonly string[] FreeLanguages = ["text", "xml"];
 
     public static TheoryData<string> PageNames => new(Pages);
 
+    public static TheoryData<string> DocsPageNames => new(Pages.Where(p => p.StartsWith(Docs, StringComparison.Ordinal)));
+
     [GeneratedRegex(
-        @"^```(?<lang>[^\n]*)\n(?<body>.*?)^```$",
+        @"(?:<!-- example: (?<file>\S+) -->\n)?^```(?<lang>[^\n]*)\n(?<body>.*?)^```$",
         RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture,
         matchTimeoutMilliseconds: 1000)]
     private static partial Regex Fence();
@@ -58,14 +75,26 @@ public sealed partial class DocsPagesTests
         {
             var language = fence.Groups["lang"].Value;
             var body = fence.Groups["body"].Value;
+            var file = fence.Groups["file"];
 
-            AllowedLines.Should().ContainKey(language, $"SDK code is embedded from examples/:\n{body}");
-            body.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().BeSubsetOf(AllowedLines[language]);
+            if (language == "csharp" && page == "README.md")
+            {
+                file.Success.Should().BeTrue($"this fence is not a copy of an example file:\n{body}");
+                body.Should().Be(Read(file.Value), $"the fence copies {file.Value}");
+            }
+            else if (AllowedLines.TryGetValue(language, out var allowed))
+            {
+                body.Split('\n', StringSplitOptions.RemoveEmptyEntries).Should().BeSubsetOf(allowed);
+            }
+            else
+            {
+                FreeLanguages.Should().Contain(language);
+            }
         }
     }
 
     [Theory]
-    [MemberData(nameof(PageNames))]
+    [MemberData(nameof(DocsPageNames))]
     public void Embedded_example_exists_and_is_shown(string page)
     {
         var text = Read(page);
@@ -84,8 +113,8 @@ public sealed partial class DocsPagesTests
     {
         var shown = Pages
             .Select(Read)
-            .SelectMany(text => RawImport().Matches(text))
-            .Select(m => m.Groups["file"].Value)
+            .SelectMany(text => RawImport().Matches(text).Concat(Fence().Matches(text)))
+            .Select(m => m.Groups["file"].Value.Replace("examples/", "", StringComparison.Ordinal))
             .ToHashSet(StringComparer.Ordinal);
 
         var files = Directory.GetFiles(Full("examples/docs"), "*.cs").Select(f => "docs/" + Path.GetFileName(f));

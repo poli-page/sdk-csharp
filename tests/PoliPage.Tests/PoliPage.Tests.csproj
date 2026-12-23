@@ -32,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The examples log to the console with ASP.NET Core's logging, loaded in the test process. -->
+    <!-- The examples use the dependency injection, hosting, logging and HttpClient factory of ASP.NET Core. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
