@@ -5,17 +5,15 @@ namespace PoliPage.Tests.Contract;
 
 /// <summary>
 /// The pinned API contract (<c>contract.json</c> of poli-page/api-contract), read from the
-/// path in <c>POLI_CONTRACT</c>, and the repository's skip list.
+/// path in <c>POLI_CONTRACT</c>.
 /// </summary>
 internal sealed class ContractFile
 {
     /// <summary>The contract.json layout this harness reads.</summary>
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
 
     /// <summary>This SDK's name in <c>policy.cancellationSdks</c>.</summary>
     public const string SdkName = "csharp";
-
-    public const string SkipFileName = "contract-skip.json";
 
     /// <summary>The <c>policy.normalizations</c> this harness applies; each must still be listed.</summary>
     public static readonly IReadOnlyList<string> AppliedNormalizations =
@@ -39,16 +37,12 @@ internal sealed class ContractFile
         string? unavailableReason,
         IReadOnlyList<string> problems,
         IReadOnlyDictionary<string, JsonObject> sdkCases,
-        IReadOnlyList<string> runnableIds,
-        IReadOnlyDictionary<string, string> skipList,
-        IReadOnlySet<string> cancellationSdks)
+        IReadOnlyList<string> runnableIds)
     {
         UnavailableReason = unavailableReason;
         Problems = problems;
         SdkCases = sdkCases;
         RunnableIds = runnableIds;
-        SkipList = skipList;
-        CancellationSdks = cancellationSdks;
     }
 
     public static ContractFile Current => Shared.Value;
@@ -56,28 +50,14 @@ internal sealed class ContractFile
     /// <summary>Set when the contract cannot be run: why.</summary>
     public string? UnavailableReason { get; }
 
-    /// <summary>What is wrong with the contract file or the skip list.</summary>
+    /// <summary>What is wrong with the contract file.</summary>
     public IReadOnlyList<string> Problems { get; }
 
     /// <summary>Every <c>kind: "sdk"</c> case, by id.</summary>
     public IReadOnlyDictionary<string, JsonObject> SdkCases { get; }
 
-    /// <summary>The ids of the sdk cases this SDK runs, in contract order.</summary>
+    /// <summary>The ids of the sdk cases this SDK runs, and must pass, in contract order.</summary>
     public IReadOnlyList<string> RunnableIds { get; }
-
-    public IReadOnlyDictionary<string, string> SkipList { get; }
-
-    public IReadOnlySet<string> CancellationSdks { get; }
-
-    /// <summary>
-    /// Local runs without <c>POLI_CONTRACT</c> skip the suite with this reason; in CI
-    /// (<c>CI</c> set) a missing contract fails it instead.
-    /// </summary>
-    public static string? LocalSkipReason
-        => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("POLI_CONTRACT"))
-            && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
-            ? "API contract tests skipped: set POLI_CONTRACT to a contract.json path"
-            : null;
 
     private static ContractFile Load()
     {
@@ -85,8 +65,8 @@ internal sealed class ContractFile
         if (string.IsNullOrEmpty(path))
         {
             return Unavailable(
-                "POLI_CONTRACT is not set: in CI the \"API contract\" step must provide contract.json "
-                + "(poli-page/api-contract action, output \"path\")");
+                "POLI_CONTRACT is not set: set it to the path of the contract.json of the commit "
+                + "api-contract.pin names (see CONTRIBUTING.md)");
         }
 
         JsonObject root;
@@ -109,20 +89,10 @@ internal sealed class ContractFile
                 + "update tests/PoliPage.Tests/Contract");
         }
 
-        Dictionary<string, string> skipList;
-        try
-        {
-            skipList = LoadSkipList();
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or InvalidDataException)
-        {
-            return Unavailable($"{SkipFileName}: {ex.Message}");
-        }
-
-        return FromContract(root, skipList);
+        return FromContract(root);
     }
 
-    private static ContractFile FromContract(JsonObject root, Dictionary<string, string> skipList)
+    private static ContractFile FromContract(JsonObject root)
     {
         var problems = new List<string>();
         var policy = root["policy"] as JsonObject;
@@ -130,7 +100,7 @@ internal sealed class ContractFile
             (policy?["cancellationSdks"] as JsonArray ?? []).Select(n => n?.GetValue<string>() ?? ""),
             StringComparer.Ordinal);
         var normalizations = new HashSet<string>(
-            (policy?["normalizations"] as JsonArray ?? []).Select(n => n?["id"]?.GetValue<string>() ?? ""),
+            (policy?["normalizations"] as JsonArray ?? []).Select(n => n?.GetValue<string>() ?? ""),
             StringComparer.Ordinal);
         foreach (var id in AppliedNormalizations.Where(id => !normalizations.Contains(id)))
             problems.Add($"normalization {id} is applied here but no longer listed by the contract");
@@ -150,7 +120,7 @@ internal sealed class ContractFile
                 case "sdk" when id is not null:
                     if (!sdkCases.TryAdd(id, item!))
                         problems.Add($"case id {id} appears twice");
-                    else if (item!["requires"]?.GetValue<string>() != "cancellation" || cancellationSdks.Contains(SdkName))
+                    else if (Runs(item!, cancellationSdks))
                         runnable.Add(id);
                     break;
                 case "impl":
@@ -165,40 +135,26 @@ internal sealed class ContractFile
         if (sdkCases.Count == 0)
             problems.Add("the contract has no \"sdk\" case");
 
-        foreach (var id in skipList.Keys)
-        {
-            if (!sdkCases.ContainsKey(id))
-                problems.Add($"{SkipFileName} lists \"{id}\", which the contract does not have: remove it");
-            else if (!runnable.Contains(id))
-                problems.Add($"{SkipFileName} lists \"{id}\", which this SDK does not run: remove it");
-        }
-
-        return new ContractFile(null, problems, sdkCases, runnable, skipList, cancellationSdks);
+        return new ContractFile(null, problems, sdkCases, runnable);
     }
 
-    private static Dictionary<string, string> LoadSkipList()
-    {
-        var path = Path.Combine(AppContext.BaseDirectory, SkipFileName);
-        var root = JsonNode.Parse(File.ReadAllText(path)) as JsonObject
-            ?? throw new InvalidDataException("must be an object of case id to reason");
-        var skip = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (id, reason) in root)
+    /// <summary>
+    /// Whether the contract leaves this case to this SDK. A case with a requirement unknown
+    /// here is run, so that it fails.
+    /// </summary>
+    private static bool Runs(JsonObject testCase, HashSet<string> cancellationSdks)
+        => testCase["requires"]?.GetValue<string>() switch
         {
-            var text = reason is JsonValue value && value.TryGetValue<string>(out var s) ? s : null;
-            if (string.IsNullOrWhiteSpace(text))
-                throw new InvalidDataException($"\"{id}\" needs a reason");
-            skip[id] = text;
-        }
-
-        return skip;
-    }
+            "cancellation" => cancellationSdks.Contains(SdkName),
+            // For the SDKs that reject an empty project before any request; this one does not.
+            "localProjectCheck" => false,
+            _ => true,
+        };
 
     private static ContractFile Unavailable(string reason)
         => new(
             reason,
             [reason],
             new Dictionary<string, JsonObject>(StringComparer.Ordinal),
-            [],
-            new Dictionary<string, string>(StringComparer.Ordinal),
-            new HashSet<string>(StringComparer.Ordinal));
+            []);
 }

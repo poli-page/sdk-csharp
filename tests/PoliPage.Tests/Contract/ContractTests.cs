@@ -1,47 +1,37 @@
+using System.Collections.Concurrent;
 using Xunit;
 using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace PoliPage.Tests.Contract;
 
 // Conformance with the Poli Page API contract (https://github.com/poli-page/api-contract).
 //
-// CI copies the pinned contract.json with the poli-page/api-contract action and sets
-// POLI_CONTRACT to its path. Every `kind: "sdk"` case runs against a local HTTP server
-// (MockServer) that answers the case's responses in order and records each request; the
+// CI downloads contract.json from the commit api-contract.pin names and sets POLI_CONTRACT to
+// its path; without it the suite fails. Every `kind: "sdk"` case runs against a local HTTP
+// server (MockServer) that answers the case's responses in order and records each request; the
 // test then compares the recorded requests, the OnRequest / OnRetry events and the
 // normalized result with the case's `expect` (ContractCaseRunner). Each case runs twice:
-// with the HttpClients the SDK creates, and with one injected HttpClient.
+// with the HttpClients the SDK creates, and with one injected HttpClient. The last test
+// fails unless every case passed both ways, so none can drop out of a green run.
 //
-// tests/contract-skip.json maps the case ids allowed to fail to the reason. A listed case
-// that passes, or a listed id the contract does not have, fails the run.
-//
-// Locally: `POLI_CONTRACT=/path/to/contract.json dotnet test`. Without it the suite is
-// skipped, except when CI is set, where a missing contract is an error.
+// Locally: `POLI_CONTRACT=/path/to/contract.json dotnet test`.
 
-/// <summary>Skips the contract suite locally when no contract is given.</summary>
-public sealed class ContractFactAttribute : FactAttribute
+/// <summary>Runs <see cref="ContractTests.Every_sdk_case_passed"/> after the cases it counts.</summary>
+public sealed class EveryCasePassedLast : ITestCaseOrderer
 {
-    public ContractFactAttribute()
-    {
-        if (ContractFile.LocalSkipReason is { } reason)
-            Skip = reason;
-    }
+    public IEnumerable<TTestCase> OrderTestCases<TTestCase>(IEnumerable<TTestCase> testCases)
+        where TTestCase : ITestCase
+        => testCases.OrderBy(t => t.TestMethod.Method.Name == nameof(ContractTests.Every_sdk_case_passed));
 }
 
-/// <summary>Skips the contract suite locally when no contract is given.</summary>
-public sealed class ContractTheoryAttribute : TheoryAttribute
-{
-    public ContractTheoryAttribute()
-    {
-        if (ContractFile.LocalSkipReason is { } reason)
-            Skip = reason;
-    }
-}
-
-public sealed class ContractTests(ITestOutputHelper output)
+[TestCaseOrderer("PoliPage.Tests.Contract.EveryCasePassedLast", "PoliPage.Tests")]
+public sealed class ContractTests
 {
     /// <summary>The row of a contract that cannot be run, so the failure shows.</summary>
     private const string Unavailable = "(contract unavailable)";
+
+    private static readonly ConcurrentDictionary<(ClientTransport, string), bool> Passed = new();
 
     /// <summary>One row per case id this SDK runs, in contract order.</summary>
     public static TheoryData<string> Cases
@@ -62,22 +52,35 @@ public sealed class ContractTests(ITestOutputHelper output)
         }
     }
 
-    [ContractFact]
-    public void Contract_and_skip_list_are_valid()
+    [Fact]
+    public void Contract_is_valid()
     {
         var problems = ContractFile.Current.Problems;
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    [ContractTheory]
+    [Theory]
     [MemberData(nameof(Cases))]
     public Task Case(string id) => RunAsync(id, ClientTransport.SdkOwned);
 
-    [ContractTheory]
+    [Theory]
     [MemberData(nameof(Cases))]
     public Task Case_through_injected_HttpClient(string id) => RunAsync(id, ClientTransport.Injected);
 
-    private async Task RunAsync(string id, ClientTransport transport)
+    [Fact]
+    public void Every_sdk_case_passed()
+    {
+        var ids = ContractFile.Current.RunnableIds;
+        Assert.NotEmpty(ids);
+        var missing = (
+            from transport in Enum.GetValues<ClientTransport>()
+            from id in ids
+            where !Passed.ContainsKey((transport, id))
+            select $"{id} ({transport})").ToList();
+        Assert.True(missing.Count == 0, $"cases that did not pass:\n{string.Join("\n", missing)}");
+    }
+
+    private static async Task RunAsync(string id, ClientTransport transport)
     {
         var contract = ContractFile.Current;
         if (contract.UnavailableReason is { } reason)
@@ -86,14 +89,7 @@ public sealed class ContractTests(ITestOutputHelper output)
 
         var problems = await ContractCaseRunner.RunAsync(testCase, transport);
         var title = testCase["title"]?.GetValue<string>() ?? id;
-        var listed = contract.SkipList.TryGetValue(id, out var skipReason);
-        if (!listed)
-        {
-            Assert.True(problems.Count == 0, $"{title}\n{string.Join("\n", problems)}");
-            return;
-        }
-
-        Assert.True(problems.Count > 0, $"{id} passes now: remove it from {ContractFile.SkipFileName}");
-        output.WriteLine($"expected to fail ({skipReason}):\n{string.Join("\n", problems)}");
+        Assert.True(problems.Count == 0, $"{title}\n{string.Join("\n", problems)}");
+        Passed.TryAdd((transport, id), true);
     }
 }

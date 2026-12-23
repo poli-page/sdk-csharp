@@ -19,8 +19,11 @@ pass. Each public method has a corresponding test in
 dotnet restore
 dotnet format --verify-no-changes
 dotnet build --configuration Release --no-restore
-dotnet test --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+POLI_CONTRACT=/path/to/contract.json \
+  dotnet test --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
 ```
+
+`POLI_CONTRACT` is explained under [API contract tests](#api-contract-tests).
 
 `dotnet format` runs the .NET formatter and the analyzers configured in
 `.editorconfig` and `Directory.Build.props`. CI fails on any formatting
@@ -32,16 +35,21 @@ or analyzer violation.
 contract ([poli-page/api-contract](https://github.com/poli-page/api-contract))
 against a local mock server. CI runs them on every leg against the pinned
 version (`api-contract.pin`); the auto loop opens an issue for each new
-minor. Locally, download a `contract.json`
-and point `POLI_CONTRACT` at it; without it the suite is skipped:
+minor. Locally, download the pinned `contract.json`
+and point `POLI_CONTRACT` at it; without it the suite fails:
 
 ```bash
-POLI_CONTRACT=/path/to/contract.json dotnet test --filter "Category!=Integration"
+read -r sha _ < api-contract.pin
+curl -fsSL -o /tmp/contract.json \
+  "https://raw.githubusercontent.com/poli-page/api-contract/$sha/contract.json"
+POLI_CONTRACT=/tmp/contract.json dotnet test --filter "Category!=Integration"
 ```
 
-`tests/contract-skip.json` maps the case ids allowed to fail to the reason.
-A listed case that passes, or an id the contract does not have, fails the
-run.
+Every case must pass: the last contract test fails when one did not run or
+did not pass. Cancellation cases count only while the contract lists `csharp`
+in `policy.cancellationSdks`, and the `localProjectCheck` case is not run,
+since this SDK leaves the check of an empty `project` to the API. Because
+that last test counts the cases run before it, it fails when run alone.
 
 ## Integration tests
 

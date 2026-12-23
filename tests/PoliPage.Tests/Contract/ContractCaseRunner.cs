@@ -394,7 +394,8 @@ internal static partial class ContractCaseRunner
     /// writes them (ISO 8601 UTC with milliseconds), and the orientation as its wire literal.
     /// </summary>
     private static JsonObject Descriptor(DocumentDescriptor d)
-        => new()
+    {
+        var descriptor = new JsonObject
         {
             ["documentId"] = d.DocumentId,
             ["organizationId"] = d.OrganizationId,
@@ -415,6 +416,14 @@ internal static partial class ContractCaseRunner
             ["expiresAt"] = Instant(d.ExpiresAt),
             ["sha256"] = d.Sha256,
         };
+
+        // A null storage, which the API never sends, is left out, and a null deleteAfter with it.
+        if (d.Storage is not null)
+            descriptor["storage"] = d.Storage;
+        if (d.Storage is not null || d.DeleteAfter is not null)
+            descriptor["deleteAfter"] = d.DeleteAfter is { } at ? Instant(at) : null;
+        return descriptor;
+    }
 
     /// <summary>N-PREVIEW: <c>{ html, pageCount }</c>.</summary>
     private static JsonObject PreviewAnswer(DocumentPreviewResult p)

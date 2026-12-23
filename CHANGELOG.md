@@ -24,11 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- CI and the Release workflow pin the API contract v0.26.0-dev.1
-  ([poli-page/api-contract](https://github.com/poli-page/api-contract)), whose document
-  descriptor carries `deleteAfter` and `storage`. The SDK passes every case of it,
-  including the `render.preview` and `auth.whoami` cases added in v0.25.0. The new error
-  codes those two cases raise (`MISSING_ORG_CONTEXT`, `SESSION_EXPIRED`,
+- CI and the Release workflow pin the API contract v0.29.0-dev.2
+  ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 3),
+  whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
+  it has to run, including the `render.preview` and `auth.whoami` cases added in v0.25.0,
+  and the test run fails unless each of them passed, or when `POLI_CONTRACT` is not set.
+  The new error codes those two cases raise (`MISSING_ORG_CONTEXT`, `SESSION_EXPIRED`,
   `ACCOUNT_DELETION_SCHEDULED`, `MFA_ENROLMENT_REQUIRED`, `NOT_A_MEMBER`,
   `CLIENT_VERSION_UNSUPPORTED`) are carried verbatim in `PoliPageException.Code` and mapped
   by their HTTP status; they have no `PoliPageErrorCode` constant.
