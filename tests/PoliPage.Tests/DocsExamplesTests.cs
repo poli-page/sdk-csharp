@@ -62,14 +62,14 @@ public sealed class DocsExamplesTests
         ("docs/event-hooks", [], []),
         ("docs/idempotency-key", ["render.pdf.ok"], [Render, Storage]),
         ("docs/injected-http-client", [], []),
-        ("docs/logging", [], []),
+        ("docs/logging", ["render.pdf.ok"], [Render, Storage]),
         ("docs/parallel-renders", ["render.document.ok", "render.document.ok"], [Render, Render]),
         ("docs/quick-start", ["render.pdf.ok"], [Render, Storage]),
         ("docs/render-options", ["render.pdf.ok"], [Render, Storage]),
         ("docs/stored-documents",
             ["render.document.ok", "documents.get.ok", Pdf, "documents.thumbnails.ok", "documents.delete.ok"],
             [Render, "GET " + Stored, Storage, $"POST {Stored}/thumbnails", "DELETE " + Stored]),
-        ("docs/tracing-handler", [], []),
+        ("docs/tracing-handler", ["render.pdf.ok"], [Render, Storage]),
         ("docs/write-to-file", ["render.pdf.ok"], [Render, Storage]),
     ];
 
@@ -91,6 +91,11 @@ public sealed class DocsExamplesTests
     public async Task Example_runs_against_the_contract_mock(string example)
     {
         var (_, cases, requests) = Rows.Single(r => r.Example == example);
+        // Checked here: the mock builds its answers while it serves, where a failure is lost.
+        var contract = ContractFile.Current;
+        if (cases.Length > 0)
+            contract.UnavailableReason.Should().BeNull();
+        cases.Where(id => id != Pdf).Should().BeSubsetOf(contract.SdkCases.Keys);
         await using var server = new MockServer(origin => [.. cases.SelectMany(id => Answers(id, origin))]);
 
         await RunAsync(Path.GetFileName(example), new Uri(server.Origin));
@@ -105,9 +110,7 @@ public sealed class DocsExamplesTests
         if (id == Pdf)
             return [TransportTestSupport.Bytes(200, TransportTestSupport.Pdf, "application/pdf")];
 
-        var contract = ContractFile.Current;
-        contract.UnavailableReason.Should().BeNull();
-        return ContractCaseRunner.BuildSteps(contract.SdkCases[id]["responses"]!.AsArray(), origin);
+        return ContractCaseRunner.BuildSteps(ContractFile.Current.SdkCases[id]["responses"]!.AsArray(), origin);
     }
 
     private static async Task RunAsync(string name, Uri mock)

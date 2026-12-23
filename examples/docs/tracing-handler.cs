@@ -9,6 +9,13 @@ var client = new PoliPageClient(new PoliPageClientOptions
     HttpClient = http,
 });
 
+byte[] pdf = await client.Render.PdfAsync(new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
+});
+
 public class TracingHandler : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(

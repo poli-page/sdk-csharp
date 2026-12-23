@@ -18,7 +18,7 @@ The `PoliPageClient` constructor accepts a `PoliPageClientOptions` record. Every
 - `RetryDelay` — initial backoff delay. Defaults to `TimeSpan.FromMilliseconds(500)`. Doubles each attempt with jitter; a `Retry-After` header replaces it.
 - `HttpClient` — externally-managed `HttpClient` to share across requests. Caller retains ownership.
 - `DownloadHttpClient` — externally-managed `HttpClient` for the presigned PDF downloads, which carry none of the API's headers. `RequestTimeout` bounds them whatever this client does. Defaults to a bare client the SDK owns, with no timeout of its own.
-- `Logger` — `ILogger<PoliPageClient>` for SDK diagnostics. Defaults to a no-op logger.
+- `Logger` — an `ILogger<PoliPageClient>`. The SDK writes no log entry to it yet. Defaults to a no-op logger.
 - `OnRetry` / `OnError` — observability callbacks. Synchronous, exception-safe.
 
 ## Injecting an HttpClient
@@ -28,6 +28,8 @@ When `HttpClient` is supplied via `PoliPageClientOptions.HttpClient`, the caller
 <Code code={injectedHttpClientExample} lang="csharp" />
 
 ## Example
+
+In a console application, `AddConsole()` needs the `Microsoft.Extensions.Logging.Console` package (an ASP.NET Core application already has it):
 
 <Code code={clientOptionsExample} lang="csharp" />
 

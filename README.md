@@ -103,6 +103,8 @@ byte[] pdf = await doc.DownloadPdfAsync();
 
 ### Dependency injection — register with `IServiceCollection`
 
+In a console application, add the `Microsoft.Extensions.Hosting` package first (an ASP.NET Core application already has it):
+
 <!-- example: examples/docs/dependency-injection.cs -->
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
@@ -250,6 +252,8 @@ Every render method takes a `RenderInput`: `Project`, `Template` and `Data` (req
 
 All options live on `PoliPageClientOptions` and are passed to the constructor or the `AddPoliPage` extension. Per-call options (`IdempotencyKey`, `RequestTimeout`, `Headers`) are passed to individual methods as the optional `RequestOptions` argument.
 
+In a console application, `AddConsole()` needs the `Microsoft.Extensions.Logging.Console` package (an ASP.NET Core application already has it):
+
 <!-- example: examples/docs/configuration-overrides.cs -->
 ```csharp
 using System.Diagnostics.Metrics;
@@ -304,7 +308,7 @@ var pdf = await client.Render.PdfAsync(input, new RequestOptions
 | `RequestTimeout`   | `TimeSpan`                 | `60s`                    | Per-attempt deadline: connection, headers and body (overridable per call); also bounds the PDF download |
 | `HttpClient`       | `HttpClient`               | new instance             | Inject custom transport / handlers |
 | `DownloadHttpClient` | `HttpClient`             | new bare instance        | Presigned PDF downloads, without the API's headers |
-| `Logger`           | `ILogger<PoliPageClient>`  | `NullLogger`             | One DEBUG/attempt, WARN/retry, ERROR/terminal |
+| `Logger`           | `ILogger<PoliPageClient>`  | `NullLogger`             | Accepted; no log entry is written to it yet |
 | `OnRetry`          | `Action<RetryEvent>`       | null                     | Fires before each retry sleep; `Attempt` is the attempt about to start (2 for the first retry) |
 | `OnError`          | `Action<Exception>`        | null                     | Fires once with the error a call is about to throw |
 
@@ -392,7 +396,7 @@ The default per-attempt timeout is 60 seconds, configurable via `PoliPageClientO
 
 ## Observability
 
-The SDK integrates with `Microsoft.Extensions.Logging.ILogger<PoliPageClient>`:
+The client accepts a `Microsoft.Extensions.Logging.ILogger<PoliPageClient>`, but writes no log entry to it yet: to observe retries and errors, use the hooks below. In a console application, `AddConsole()` needs the `Microsoft.Extensions.Logging.Console` package (an ASP.NET Core application already has it).
 
 <!-- example: examples/docs/logging.cs -->
 ```csharp
@@ -406,9 +410,14 @@ var client = new PoliPageClient(new PoliPageClientOptions
     ApiKey = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
     Logger = loggerFactory.CreateLogger<PoliPageClient>(),
 });
-```
 
-One DEBUG entry per HTTP attempt, one WARN per retry, one ERROR per terminal failure. The `Authorization` header is never logged.
+byte[] pdf = await client.Render.PdfAsync(new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
+});
+```
 
 For SDK-level events, register hooks:
 
@@ -442,6 +451,13 @@ var client = new PoliPageClient(new PoliPageClientOptions
 {
     ApiKey     = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
     HttpClient = http,
+});
+
+byte[] pdf = await client.Render.PdfAsync(new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
 });
 
 public class TracingHandler : DelegatingHandler

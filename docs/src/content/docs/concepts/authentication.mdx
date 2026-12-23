@@ -40,7 +40,7 @@ Pass the key to the client through `PoliPageClientOptions`:
 
 <Code code={clientExample} lang="csharp" />
 
-The SDK never reads `POLI_PAGE_API_KEY` implicitly — you always pass the key in through `ApiKey`. Passing a `null`, empty, or whitespace value throws `ArgumentException` from the `PoliPageClient` constructor.
+The SDK never reads `POLI_PAGE_API_KEY` implicitly — you always pass the key in through `ApiKey`. Passing a `null`, empty, or whitespace value throws `PoliPageException` with `Code == PoliPageErrorCode.InvalidOptions` from the `PoliPageClient` constructor.
 
 ## Checking a key
 
