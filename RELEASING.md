@@ -3,8 +3,8 @@
 ## Versions
 
 The `PoliPage` package shares its major.minor with the Poli Page API: SDK
-`0.25.x` talks to API `0.25` and passes the
-[API contract](https://github.com/poli-page/api-contract) `v0.25.0`, and is
+`0.29.x` talks to API `0.29` and passes the
+[API contract](https://github.com/poli-page/api-contract) `v0.29.0`, and is
 released once the API runs that version. Patch numbers are free: a fix to the
 SDK alone is a patch, whatever the API's patch. A change of the API contract,
 a new SDK feature and a raise of the minimum .NET version are each a minor.
@@ -12,6 +12,17 @@ The SDK may skip minors when it has nothing to ship for one. The Release
 workflow refuses a tag whose major.minor differs from the contract version
 pinned in `api-contract.pin` (`scripts/check-contract-version.sh`, which you can also run
 locally: `scripts/check-contract-version.sh X.Y.Z`).
+
+`<Version>` in `Directory.Build.props` on `main` is always the next release's: a
+repin to a new contract minor bumps it, or the tests fail.
+
+## Public API
+
+The same script refuses a release that removes a public symbol, unless the
+version allows a break: a new major, or a new minor while on 0.x. It packs the
+last release from its tag and has .NET package validation compare the two, so
+other binary breaks (a changed signature, for one) fail too. A renamed parameter
+does not.
 
 ## Steps
 
