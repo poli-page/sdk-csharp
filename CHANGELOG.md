@@ -34,8 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `main` carries the version of the next release, `0.29.0`, so a `ProjectReference` to a
   checkout of a commit builds with it.
 - `scripts/check-contract-version.sh`, run by the Release workflow, also refuses a release
-  that removes a public symbol of the last release without a breaking bump (a new major,
-  or a new minor while on 0.x). Without a version it checks `<Version>`.
+  that removes a public symbol of the last release, or renames a parameter, without a
+  breaking bump (a new major, or a new minor while on 0.x). Without a version it checks `<Version>`.
 - **Breaking:** the parameter `documentId` of `Documents.GetAsync`, `DeleteAsync`,
   `PreviewAsync`, `ThumbnailsAsync` and `ProofAsync` is named `id`, as in the SDK
   specification. A call that names the argument (`documentId: …`) no longer compiles; see

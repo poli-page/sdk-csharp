@@ -14,8 +14,9 @@
 # Then, unless the bump may break the API (a new major, or a new minor while on
 # 0.x), it packs the last release (the highest stable vX.Y.Z tag below this
 # version) and has .NET package validation compare the working tree with it: a
-# removed public symbol, among other breaks, fails. The two packs are left in a
-# new directory under $TMPDIR.
+# removed public symbol or a renamed parameter, among other breaks, fails. It
+# needs the release tags, and fails when there is none below this version. The
+# two packs are left in a new directory under $TMPDIR.
 #
 # Run by the Release workflow before anything is packed. API_CONTRACT_REMOTE
 # overrides the contract repository (to test the script against a local one).
@@ -77,8 +78,7 @@ last="$(
         | awk -v core="$core" '$0 == core { print last; exit } { last = $0 }'
 )"
 if [ -z "$last" ]; then
-    echo "No release tag below v$version: no public API to compare with"
-    exit 0
+    fail "no release tag below v$version: fetch the tags (git fetch --tags), the public API is compared with the last release"
 fi
 [[ "$last" =~ ^v([0-9]+)\.([0-9]+)\. ]]
 if [ "$release_major" != "${BASH_REMATCH[1]}" ] \
@@ -93,6 +93,7 @@ git -C "$REPO_ROOT" archive "$last" | tar -x -C "$work/last"
 pack() { dotnet pack "$1/src/PoliPage/PoliPage.csproj" --configuration Release --disable-build-servers "${@:2}"; }
 pack "$work/last" --output "$work/baseline" || fail "cannot pack $last, the last release"
 pack "$REPO_ROOT" --output "$work/release" -p:EnablePackageValidation=true \
+    -p:ApiCompatEnableRuleCannotChangeParameterName=true \
     -p:PackageValidationBaselinePath="$(echo "$work"/baseline/*.nupkg)" \
     || fail "release v$version breaks the public API of $last, or does not pack (see above): a break needs a new major, or a new minor while on 0.x"
 echo "v$version keeps the public API of $last"

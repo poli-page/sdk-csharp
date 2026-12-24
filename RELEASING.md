@@ -18,11 +18,11 @@ repin to a new contract minor bumps it, or the tests fail.
 
 ## Public API
 
-The same script refuses a release that removes a public symbol, unless the
-version allows a break: a new major, or a new minor while on 0.x. It packs the
-last release from its tag and has .NET package validation compare the two, so
-other binary breaks (a changed signature, for one) fail too. A renamed parameter
-does not.
+The same script refuses a release that removes a public symbol or renames a
+parameter, unless the version allows a break: a new major, or a new minor while
+on 0.x. It packs the last release from its tag and has .NET package validation
+compare the two, so other binary breaks (a changed signature, for one) fail too.
+It needs the release tags: in a clone without them, run `git fetch --tags` first.
 
 ## Steps
 

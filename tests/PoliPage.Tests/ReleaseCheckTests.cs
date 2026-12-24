@@ -5,25 +5,32 @@ using Xunit;
 namespace PoliPage.Tests;
 
 /// <summary>
-/// <c>scripts/check-contract-version.sh</c> on a small repository of its own: a release may remove
-/// a public symbol only with the bump that allows a break. Runs alone, like
+/// <c>scripts/check-contract-version.sh</c> on a small repository of its own: a release may break
+/// the public API only with the bump that allows a break. Runs alone, like
 /// <see cref="ContractTests"/>: a build takes threads and time.
 /// </summary>
 [Collection(nameof(ContractTests))]
 public sealed class ReleaseCheckTests
 {
     private const string Kept = "public void Keep() { }";
-    private const string Removable = "public void Removed() { }";
+    private const string Unchanged = Kept + "public void Removed(int documentId) { }";
+    private const string Renamed = Kept + "public void Removed(int id) { }";
 
+    /// <param name="released">The last release, or null for a clone without any release tag.</param>
+    /// <param name="next">The version to release.</param>
+    /// <param name="members">The public members of the version to release.</param>
+    /// <param name="error">What the refusal says, or null when the check passes.</param>
     [UnixTheory]
-    [InlineData("0.1.0", "0.1.1", true, false)]
-    [InlineData("0.1.0", "0.1.1-rc.1", true, false)]
-    [InlineData("0.1.0", "0.1.1", false, true)]
-    [InlineData("0.1.0", "0.2.0", true, true)]
-    [InlineData("1.0.0", "1.1.0", true, false)]
-    [InlineData("1.0.0", "2.0.0", true, true)]
-    public async Task A_removed_public_symbol_needs_a_breaking_bump(
-        string released, string next, bool removes, bool passes)
+    [InlineData("0.1.0", "0.1.1", Kept, "CP0002")]
+    [InlineData("0.1.0", "0.1.1-rc.1", Kept, "CP0002")]
+    [InlineData("0.1.0", "0.1.1", Renamed, "CP0017")]
+    [InlineData("0.1.0", "0.1.1", Unchanged, null)]
+    [InlineData("0.1.0", "0.2.0", Kept, null)]
+    [InlineData("1.0.0", "1.1.0", Kept, "CP0002")]
+    [InlineData("1.0.0", "2.0.0", Kept, null)]
+    [InlineData(null, "0.1.1", Unchanged, "git fetch --tags")]
+    public async Task A_public_API_break_needs_a_breaking_bump(
+        string? released, string next, string members, string? error)
     {
         using var directory = new TempDirectory();
         var contract = Directory.CreateDirectory(Path.Combine(directory.Path, "contract")).FullName;
@@ -51,23 +58,31 @@ public sealed class ReleaseCheckTests
 
         // An older release without Removed(): the check compares with the last one, not this one.
         await GitAsync(sdk, "init", "--quiet");
-        await ReleaseAsync(sdk, "0.0.1", Kept);
-        await ReleaseAsync(sdk, released, Kept + Removable);
-        await WriteAsync(sdk, next, removes ? Kept : Kept + Removable);
+        if (released is not null)
+        {
+            await ReleaseAsync(sdk, "0.0.1", Kept);
+            await ReleaseAsync(sdk, released, Unchanged);
+        }
+
+        await WriteAsync(sdk, next, members);
 
         var (exitCode, output) = await Cli.RunAsync(
             sdk, "env", $"API_CONTRACT_REMOTE={contract}", $"TMPDIR={directory.Path}",
             "bash", "scripts/check-contract-version.sh");
 
-        if (passes)
+        if (error is null)
         {
             exitCode.Should().Be(0, output);
         }
         else
         {
             exitCode.Should().NotBe(0, output);
-            output.Should().Contain("CP0002").And.Contain("Removed()")
-                .And.Contain($"check-contract-version: release v{next} breaks the public API of v{released}");
+            output.Should().Contain(error).And.Contain("check-contract-version: ");
+            if (released is not null)
+            {
+                output.Should().Contain("Removed(")
+                    .And.Contain($"check-contract-version: release v{next} breaks the public API of v{released}");
+            }
         }
     }
 
