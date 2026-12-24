@@ -99,6 +99,15 @@ public sealed record DocumentDescriptor
     /// </summary>
     [JsonPropertyName("storage")] public string? Storage { get; init; }
 
+    /// <summary>
+    /// What the render did silently, sent on the response of <see cref="Render.DocumentAsync"/>:
+    /// an empty list when there is nothing to report. <see langword="null"/> when the response has
+    /// no such field, as from <c>Documents.GetAsync</c> or an older API.
+    /// </summary>
+    [JsonPropertyName("diagnostics")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<Diagnostic>? Diagnostics { get; init; }
+
     // Why: [JsonIgnore] is load-bearing. Without it, JsonSerializer round-trips drop the
     // closure on null; we'd then re-inject it via `with { Downloader = … }` after parse.
     // External callers cannot set this — `internal init` on a public record.
