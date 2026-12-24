@@ -678,15 +678,6 @@ public sealed class DocumentsTests
         error.ToPayload().Status.Should().BeNull();
     }
 
-    private sealed class TempDirectory : IDisposable
-    {
-        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"polipage-verify-file-{Guid.NewGuid():N}");
-
-        public TempDirectory() => Directory.CreateDirectory(Path);
-
-        public void Dispose() => Directory.Delete(Path, recursive: true);
-    }
-
     [Fact]
     public async Task VerifyFileAsync_sends_the_SHA256_of_the_file_and_returns_the_matches()
     {
