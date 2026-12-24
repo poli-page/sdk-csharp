@@ -41,9 +41,7 @@ public sealed class GeneratedReference : IAsyncLifetime
             File.Copy(source, target);
         }
 
-        var pin = await File.ReadAllTextAsync(DocsPagesTests.Full("api-contract.pin"));
-        var check = new Uri(
-            $"https://raw.githubusercontent.com/poli-page/api-contract/{pin.Split(' ')[0]}/check-consumer.py");
+        var check = await CensusScript.PinnedAsync("check-consumer.py");
         using var http = new HttpClient();
         await File.WriteAllBytesAsync(
             Path.Combine(_directory, "check-consumer.py"),
@@ -84,7 +82,7 @@ public sealed class GeneratedReference : IAsyncLifetime
     public Task<(int ExitCode, string Output)> CheckAsync()
     {
         var start = new ProcessStartInfo(
-            OperatingSystem.IsWindows() ? "python" : "python3",
+            CensusScript.SystemPython,
             ["-I", Path.Combine(_directory, "check-consumer.py"), "docs"])
         {
             WorkingDirectory = Copy,
