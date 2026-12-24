@@ -66,15 +66,15 @@ public sealed class CensusScript : IAsyncLifetime
         Assert.True(exitCode == 0, $"{program} {string.Join(' ', arguments)}\n{output}");
     }
 
-    private static async Task<(int ExitCode, string Output)> StartAsync(
+    private static Task<(int ExitCode, string Output)> StartAsync(
         string workingDirectory, string program, params string[] arguments)
+        => StartAsync(new ProcessStartInfo(program, arguments) { WorkingDirectory = workingDirectory });
+
+    /// <summary>Runs a process to its end; its output, then its errors, in one text.</summary>
+    internal static async Task<(int ExitCode, string Output)> StartAsync(ProcessStartInfo start)
     {
-        var start = new ProcessStartInfo(program, arguments)
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
+        start.RedirectStandardOutput = true;
+        start.RedirectStandardError = true;
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
         var errors = process.StandardError.ReadToEndAsync();

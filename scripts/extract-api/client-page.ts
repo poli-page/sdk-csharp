@@ -1,14 +1,25 @@
 import type { XmlDocMember } from './xml-docs.js';
+import type { MethodDoc } from './contract.js';
 import type { PublicType } from './registry.js';
 
 export function buildClientPage(
   client: PublicType,
   xml: ReadonlyMap<string, XmlDocMember>,
+  methods: readonly MethodDoc[],
 ): string {
   const doc = xml.get(client.memberId);
   const lede =
     doc?.summary ||
     'The PoliPage client — the single entry point to the .NET SDK.';
+  const namespaces = [...new Set(methods.map((m) => m.namespace).filter(Boolean))].map((name) => {
+    const links = methods
+      .filter((m) => m.namespace === name)
+      .map((m) => `[\`${m.displayName.split('.').at(-1)}\`](./methods/${m.slug}/)`);
+    return `- \`${name}\`: ${links.join(', ')}`;
+  });
+  const own = methods
+    .filter((m) => !m.namespace)
+    .map((m) => `[\`${m.displayName.split('.').at(-1)}\`](./methods/${m.slug}/)`);
 
   return `---
 title: Client
@@ -34,9 +45,11 @@ var client = new PoliPageClient(new PoliPageClientOptions
 
 ## Namespaces
 
-The client exposes the operations through a namespaced property:
+The client exposes the operations through namespaced properties:
 
-- [\`Render\`](./methods/render-pdf/) — render PDFs (bytes, streaming, or stored document).
+${namespaces.join('\n')}
+
+The client itself has ${own.join(', ')}.
 
 ## See also
 - [Types](../types/)

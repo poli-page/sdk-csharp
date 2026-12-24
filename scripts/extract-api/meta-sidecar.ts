@@ -1,9 +1,10 @@
-import type { PublicException, PublicMethod } from './registry.js';
+import type { MethodDoc } from './contract.js';
+import type { ExceptionDoc } from './errors-page.js';
 
 export function buildMetaSidecar(
   packageVersion: string,
-  methods: readonly PublicMethod[],
-  exceptions: readonly PublicException[],
+  methods: readonly MethodDoc[],
+  exceptions: readonly ExceptionDoc[],
 ): unknown {
   return {
     language: 'csharp',
