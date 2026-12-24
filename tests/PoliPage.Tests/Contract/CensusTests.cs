@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
 using Xunit;
 
@@ -38,8 +37,8 @@ public sealed class CensusScript : IAsyncLifetime
             await File.WriteAllBytesAsync(Path.Combine(_directory, file), content);
         }
 
-        await SucceedAsync(SystemPython, "-I", "-m", "venv", "venv");
-        await SucceedAsync(Python, "-I", "-m", "pip", "install", "--require-hashes", "-r", "requirements.txt");
+        await Cli.SucceedAsync(_directory, SystemPython, "-I", "-m", "venv", "venv");
+        await Cli.SucceedAsync(_directory, Python, "-I", "-m", "pip", "install", "--require-hashes", "-r", "requirements.txt");
     }
 
     public Task DisposeAsync()
@@ -50,7 +49,7 @@ public sealed class CensusScript : IAsyncLifetime
 
     /// <summary>Runs the census on the SDK whose root is <paramref name="repository"/>.</summary>
     public Task<(int ExitCode, string Output)> RunAsync(string repository)
-        => StartAsync(repository, Python, "-I", Path.Combine(_directory, "census.py"));
+        => Cli.RunAsync(repository, Python, "-I", Path.Combine(_directory, "census.py"));
 
     /// <summary>A download tried again three times, like the workflows' `curl --retry 3`.</summary>
     internal static async Task<byte[]> DownloadAsync(HttpClient http, Uri url, TimeSpan delay)
@@ -66,28 +65,6 @@ public sealed class CensusScript : IAsyncLifetime
                 await Task.Delay(delay);
             }
         }
-    }
-
-    private async Task SucceedAsync(string program, params string[] arguments)
-    {
-        var (exitCode, output) = await StartAsync(_directory, program, arguments);
-        Assert.True(exitCode == 0, $"{program} {string.Join(' ', arguments)}\n{output}");
-    }
-
-    private static Task<(int ExitCode, string Output)> StartAsync(
-        string workingDirectory, string program, params string[] arguments)
-        => StartAsync(new ProcessStartInfo(program, arguments) { WorkingDirectory = workingDirectory });
-
-    /// <summary>Runs a process to its end; its output, then its errors, in one text.</summary>
-    internal static async Task<(int ExitCode, string Output)> StartAsync(ProcessStartInfo start)
-    {
-        start.RedirectStandardOutput = true;
-        start.RedirectStandardError = true;
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        return (process.ExitCode, (await output + await errors).ReplaceLineEndings("\n").TrimEnd('\n'));
     }
 }
 

@@ -73,9 +73,11 @@ public sealed class GeneratedReference : IAsyncLifetime
     {
         var lockfile = JsonNode.Parse(await File.ReadAllTextAsync(DocsPagesTests.Full("docs/package-lock.json")))!;
         var tsx = lockfile["packages"]!["node_modules/tsx"]!["version"]!.GetValue<string>();
+        // npx.cmd started by its bare name looks for npm in the working directory: cmd finds it
+        // on the PATH instead.
+        string[] npx = OperatingSystem.IsWindows() ? ["cmd", "/c", "npx"] : ["npx"];
         var start = new ProcessStartInfo(
-            OperatingSystem.IsWindows() ? "npx.cmd" : "npx",
-            ["--yes", $"tsx@{tsx}", "scripts/extract-api/main.ts"])
+            npx[0], [.. npx[1..], "--yes", $"tsx@{tsx}", "scripts/extract-api/main.ts"])
         {
             WorkingDirectory = Copy,
         };
@@ -89,7 +91,7 @@ public sealed class GeneratedReference : IAsyncLifetime
         start.Environment["POLI_XML_DOCS"] = Path.Combine(AppContext.BaseDirectory, "PoliPage.xml");
         // Its own npm cache: the two test processes would install tsx into a shared one at once.
         start.Environment["npm_config_cache"] = Path.Combine(_directory, "npm");
-        return await CensusScript.StartAsync(start);
+        return await Cli.RunAsync(start);
     }
 
     /// <summary>`check-consumer.py docs` on the copy.</summary>
@@ -103,7 +105,7 @@ public sealed class GeneratedReference : IAsyncLifetime
         };
         start.Environment["POLI_CONTRACT"] = ContractPath;
         start.Environment["GIT_DIR"] = _history;
-        return CensusScript.StartAsync(start);
+        return Cli.RunAsync(start);
     }
 
     // The check reads the releases from git: the repository's own history, or, from a shallow
@@ -124,8 +126,7 @@ public sealed class GeneratedReference : IAsyncLifetime
 
     private static async Task<string> GitAsync(string workingDirectory, params string[] arguments)
     {
-        var (exitCode, output) = await CensusScript.StartAsync(
-            new ProcessStartInfo("git", arguments) { WorkingDirectory = workingDirectory });
+        var (exitCode, output) = await Cli.RunAsync(workingDirectory, "git", arguments);
         Assert.True(exitCode == 0, $"git {string.Join(' ', arguments)}\n{output}");
         return output;
     }

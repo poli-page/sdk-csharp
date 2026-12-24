@@ -35,6 +35,9 @@ public sealed partial class DocsPagesTests
         ["bash"] =
         [
             "dotnet add package PoliPage",
+            "git clone https://github.com/poli-page/sdk-csharp.git ../sdk-csharp",
+            "git -C ../sdk-csharp checkout <commit>",
+            "dotnet add reference ../sdk-csharp/src/PoliPage/PoliPage.csproj",
             "dotnet run --project samples/Demo",
             "export POLI_PAGE_API_KEY=pp_sandbox_x   # replace with your full key",
         ],

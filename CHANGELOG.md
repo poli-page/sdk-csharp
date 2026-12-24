@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Auth.WhoAmIAsync()`, on the new `client.Auth`: the identity of the client's API key
   (`GET /v1/me`), as an `Identity` with `Auth` (`IdentityAuth`), `Key` (`IdentityKey`) and
   `Org` (`IdentityOrg`). The `user` of a session is not exposed.
+- `DocumentDescriptor.Diagnostics` (`IReadOnlyList<Diagnostic>?`): what a render did without
+  failing it, such as a clipped element, a missing asset or a dropped font. Each `Diagnostic`
+  has a `Kind` and a `Message`, plus `ElementId` or `Path` when the API sends them. `Kind` is
+  an open set (`clipped`, `missing-asset`, `dropped-font`): an unknown value is passed through
+  unchanged. The list is empty when there is nothing to report, and `null` when the response
+  has no such field (`Documents.GetAsync`, an older API).
 - `DocumentDescriptor.DeleteAfter` (`DateTimeOffset?`) and `DocumentDescriptor.Storage`
   (`string?`), on the descriptor of `Render.DocumentAsync` and `Documents.GetAsync`: an
   ephemeral document is deleted at `DeleteAfter` (`null` for a permanent one). `Storage` is an
@@ -34,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `main` carries the version of the next release, `0.29.0`, so a `ProjectReference` to a
+  checkout of a commit builds with it.
+- `scripts/check-contract-version.sh`, run by the Release workflow, also refuses a release
+  that removes a public symbol of the last release, or renames a parameter, without a
+  breaking bump (a new major, or a new minor while on 0.x). Without a version it checks `<Version>`.
 - **Breaking:** the parameter `documentId` of `Documents.GetAsync`, `DeleteAsync`,
   `PreviewAsync`, `ThumbnailsAsync` and `ProofAsync` is named `id`, as in the SDK
   specification. A call that names the argument (`documentId: …`) no longer compiles; see

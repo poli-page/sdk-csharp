@@ -47,6 +47,8 @@ When you want the PDF to live on Poli Page's servers (for later download, previe
 
 <Code code={documentRetentionExample} lang="csharp" />
 
+`Diagnostics` lists what the render did without failing it. Each entry has a `Kind` and a `Message`: `clipped` (with the `ElementId`), `missing-asset` or `dropped-font` (with the `Path`). Treat `Kind` as an open set: a value the SDK does not know is passed through unchanged. The list is empty when there is nothing to report, and `null` when the response has no such field, as from `Documents.GetAsync` or an older API, so read it from the descriptor that `Render.DocumentAsync` returns.
+
 ## Example
 
 <Code code={renderToFileExample} lang="csharp" />

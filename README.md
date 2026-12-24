@@ -24,11 +24,23 @@ Or add the reference directly to your `.csproj`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="PoliPage" Version="0.25.0" />
+  <PackageReference Include="PoliPage" Version="0.19.0" />
 </ItemGroup>
 ```
 
 Targets `net8.0` (LTS) and `net10.0` (LTS). Zero runtime dependencies beyond `Microsoft.Extensions.Logging.Abstractions` and the BCL.
+
+### Install from a commit
+
+To follow `main` between releases, reference the project in a checkout of the commit you want. Clone next to your project's folder, not inside it, and run from your project's folder (.NET 10 SDK or later):
+
+```bash
+git clone https://github.com/poli-page/sdk-csharp.git ../sdk-csharp
+git -C ../sdk-csharp checkout <commit>
+dotnet add reference ../sdk-csharp/src/PoliPage/PoliPage.csproj
+```
+
+The build carries the version of the next release, as `<Version>` in `Directory.Build.props` says at that commit.
 
 ## Quick start
 

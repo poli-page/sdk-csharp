@@ -105,14 +105,18 @@ API) is in [RELEASING.md](RELEASING.md#versions).
 
 Nothing publishes without a maintainer's approval. Pushing a `vX.Y.Z`
 tag runs `.github/workflows/release.yml`: its `build` job checks that the
-tag matches `<Version>` and that the pinned API contract has the tag's
-major.minor, runs format, build, unit tests and pack; its
+tag matches `<Version>`, that the pinned API contract has the tag's
+major.minor and that only a breaking bump breaks the public API
+([RELEASING.md](RELEASING.md#public-api)), runs format, build, unit tests and pack; its
 `publish` job then waits for approval on the `nuget-release`
 environment, and only on approval pushes to nuget.org (Trusted
 Publishing / OIDC) and creates the GitHub Release from the version's
 `CHANGELOG.md` section.
 
-1. Bump `<Version>` in `Directory.Build.props`.
+1. Check that `<Version>` in `Directory.Build.props` is the version to release.
+   For a stable release, also set it in the install snippet of `README.md` and
+   `docs/src/content/docs/getting-started/install.mdx`: until then they name the
+   last published version, not `<Version>`.
 2. Move `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
 3. If the release breaks the public surface (a minor bump while on 0.x,
    a major bump from 1.0 on), add a section to `MIGRATION.md`, or rename
@@ -133,6 +137,7 @@ Publishing / OIDC) and creates the GitHub Release from the version's
    `git tag vX.Y.Z && git push origin vX.Y.Z`.
 8. Approve the `publish` job in the Actions run (environment
    `nuget-release`). It pushes to nuget.org and creates the GitHub Release.
+9. Bump `<Version>` on `main` to the next release's.
 
 ### Stable vs. prerelease channels
 

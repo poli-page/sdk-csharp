@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Xunit;
 
@@ -164,6 +165,47 @@ public sealed class DocumentDescriptorTests
         d!.DeleteAfter.Should().Be(
             deleteAfter is null ? null : DateTimeOffset.Parse(deleteAfter, System.Globalization.CultureInfo.InvariantCulture));
         d.Storage.Should().Be(storage);
+    }
+
+    public static TheoryData<string?, Diagnostic[]?> SentDiagnostics => new()
+    {
+        { "[]", [] },
+        {
+            """[{"kind":"clipped","message":"Content is clipped","elementId":"total"}]""",
+            [new() { Kind = "clipped", Message = "Content is clipped", ElementId = "total" }]
+        },
+        {
+            """[{"kind":"missing-asset","message":"Asset not found","path":"images/logo.png"}]""",
+            [new() { Kind = "missing-asset", Message = "Asset not found", Path = "images/logo.png" }]
+        },
+        {
+            """[{"kind":"dropped-font","message":"Font was dropped","path":"fonts/brand.woff2"}]""",
+            [new() { Kind = "dropped-font", Message = "Font was dropped", Path = "fonts/brand.woff2" }]
+        },
+        {
+            """[{"kind":"a-later-kind","message":"Something new"}]""",
+            [new() { Kind = "a-later-kind", Message = "Something new" }]
+        },
+        { null, null },
+    };
+
+    [Theory]
+    [MemberData(nameof(SentDiagnostics))]
+    public void Diagnostics_are_read_and_written_back_as_sent(string? sent, Diagnostic[]? expected)
+    {
+        var json = sent is null
+            ? SampleJson
+            : SampleJson.Replace("\"sizeBytes\": 12345,", $"\"sizeBytes\": 12345, \"diagnostics\": {sent},", StringComparison.Ordinal);
+
+#pragma warning disable IL2026, IL3050
+        var d = JsonSerializer.Deserialize<DocumentDescriptor>(json, Options);
+        var written = JsonSerializer.SerializeToNode(d, Options)!.AsObject();
+#pragma warning restore IL2026, IL3050
+
+        Assert.Equal(expected, d!.Diagnostics);
+        written.ContainsKey("diagnostics").Should().Be(sent is not null, "an absent field is never written as an invented value");
+        JsonNode.DeepEquals(written["diagnostics"], sent is null ? null : JsonNode.Parse(sent))
+            .Should().BeTrue("a field the API did not send inside an entry is not written either");
     }
 
     [Fact]
