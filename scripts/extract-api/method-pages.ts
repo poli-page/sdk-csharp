@@ -1,16 +1,18 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PublicMethod } from './registry.js';
+import type { MethodDoc } from './contract.js';
 import { firstSentence, type XmlDocMember } from './xml-docs.js';
 
 export function buildMethodPages(
-  methods: readonly PublicMethod[],
+  methods: readonly MethodDoc[],
   repoRoot: string,
   xml: ReadonlyMap<string, XmlDocMember>,
 ): Array<{ slug: string; mdx: string }> {
   const out: Array<{ slug: string; mdx: string }> = [];
   for (const m of methods) {
-    const examplePath = join(repoRoot, 'examples', m.exampleFile);
+    const paths = m.exampleFiles.map((f) => join(repoRoot, 'examples', f));
+    const examplePath = paths.find((p) => existsSync(p));
+    if (!examplePath) throw new Error(`extractor: no example of ${m.displayName} in examples/`);
     const example = readFileSync(examplePath, 'utf8');
     const doc = xml.get(m.memberId);
     out.push({ slug: m.slug, mdx: renderMethodPage(m, example, doc) });
@@ -19,27 +21,20 @@ export function buildMethodPages(
 }
 
 function renderMethodPage(
-  method: PublicMethod,
+  method: MethodDoc,
   example: string,
   doc: XmlDocMember | undefined,
 ): string {
   const summary = doc?.summary || `${method.displayName} method.`;
   const description = firstSentence(summary);
 
-  const parameters = method.parameters.map((p) => ({
-    name: p.name,
-    type: p.type,
-    required: p.required,
-    description: doc?.params.get(p.name) || p.description,
-    ...(p.defaultValue !== undefined ? { default: p.defaultValue } : {}),
-  }));
-
   const parametersBlock =
-    parameters.length === 0
+    method.parameters.length === 0
       ? ''
-      : `\n## Parameters\n\n<ParamsTable params={${JSON.stringify(parameters)}} />\n`;
+      : `\n## Parameters\n\n<ParamsTable params={${JSON.stringify(method.parameters)}} />\n`;
 
-  const returnText = doc?.returns || method.returns;
+  const returnText =
+    method.returnType === 'Task' ? '' : doc?.returns || `\`${method.returnType}\``;
   const returnsBlock = returnText ? `\n## Returns\n\n${returnText}\n` : '';
 
   const errorRows = method.errorCodes.map((code) => ({

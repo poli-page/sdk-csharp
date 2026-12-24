@@ -17,19 +17,27 @@ public sealed class CensusScript : IAsyncLifetime
     private string Python => Path.Combine(
         _directory, "venv", OperatingSystem.IsWindows() ? @"Scripts\python.exe" : "bin/python");
 
-    public async Task InitializeAsync()
+    /// <summary>The Python of the machine, outside any virtual environment.</summary>
+    internal static string SystemPython => OperatingSystem.IsWindows() ? "python" : "python3";
+
+    /// <summary>A file of poli-page/api-contract, at the commit api-contract.pin names.</summary>
+    internal static async Task<Uri> PinnedAsync(string file)
     {
         var pin = await File.ReadAllTextAsync(DocsPagesTests.Full("api-contract.pin"));
-        var source = $"https://raw.githubusercontent.com/poli-page/api-contract/{pin.Split(' ')[0]}/census/";
+        return new Uri($"https://raw.githubusercontent.com/poli-page/api-contract/{pin.Split(' ')[0]}/{file}");
+    }
+
+    public async Task InitializeAsync()
+    {
         Directory.CreateDirectory(Path.Combine(_directory, "queries"));
         using var http = new HttpClient();
         foreach (var file in new[] { "census.py", "requirements.txt", "queries/csharp.scm" })
         {
-            var content = await DownloadAsync(http, new Uri(source + file), TimeSpan.FromSeconds(2));
+            var content = await DownloadAsync(http, await PinnedAsync("census/" + file), TimeSpan.FromSeconds(2));
             await File.WriteAllBytesAsync(Path.Combine(_directory, file), content);
         }
 
-        await Cli.SucceedAsync(_directory, OperatingSystem.IsWindows() ? "python" : "python3", "-I", "-m", "venv", "venv");
+        await Cli.SucceedAsync(_directory, SystemPython, "-I", "-m", "venv", "venv");
         await Cli.SucceedAsync(_directory, Python, "-I", "-m", "pip", "install", "--require-hashes", "-r", "requirements.txt");
     }
 

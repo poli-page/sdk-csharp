@@ -7,15 +7,15 @@ namespace PoliPage.Tests;
 internal static class Cli
 {
     /// <summary>Runs a program to its end: its exit code, then its stdout and stderr.</summary>
-    public static async Task<(int ExitCode, string Output)> RunAsync(
+    public static Task<(int ExitCode, string Output)> RunAsync(
         string workingDirectory, string program, params string[] arguments)
+        => RunAsync(new ProcessStartInfo(program, arguments) { WorkingDirectory = workingDirectory });
+
+    /// <summary>The same, for a program that also needs its environment set.</summary>
+    public static async Task<(int ExitCode, string Output)> RunAsync(ProcessStartInfo start)
     {
-        var start = new ProcessStartInfo(program, arguments)
-        {
-            WorkingDirectory = workingDirectory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
+        start.RedirectStandardOutput = true;
+        start.RedirectStandardError = true;
         using var process = Process.Start(start)!;
         var output = process.StandardOutput.ReadToEndAsync();
         var errors = process.StandardError.ReadToEndAsync();

@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The test run calls the API contract's census, which compares the methods of `client.Render`,
   `client.Documents` and `client.Auth`, their parameters and the error codes with the
   contract, both ways. `surface.map` lists the files it reads.
+- The reference pages of the docs site take their methods, parameters and error codes from
+  the API contract: every method of the client has a page, and each page lists the codes of
+  its route. The test run checks their coverage with the contract's `check-consumer.py`.
 
 ### Changed
 

@@ -61,6 +61,22 @@ downloads `census.py` from the pinned commit and installs its requirements in a
 temporary virtual environment: it needs Python 3.9 or later (`python3`,
 `python` on Windows) and the network.
 
+`DocsCoverageTests` generates the reference pages of the docs site in a
+temporary copy of the repository and runs the contract's `check-consumer.py
+docs` on it: every method has a page and an example and is named in
+`README.md`, every API code is on the errors page, and `CHANGELOG.md` has an
+`Unreleased` entry once the pin has moved since the last release. It needs
+Node 20 or later (`npx` fetches the `tsx` of `docs/package-lock.json`), git,
+Python and the network; from a shallow clone it also fetches the history from
+`origin`.
+
+The reference pages are not committed: `scripts/extract-api` writes them from
+the contract, `surface.map` and the XML docs of the source (`npm run build` in
+`docs/`; `POLI_CONTRACT` names a local contract, and without it the pinned one
+is downloaded). It fails on a method, parameter or code of the contract that it
+cannot find in the source, and on a public `Task` method of the files it reads,
+`PoliPageClient.cs` included, that gets no page.
+
 ## Integration tests
 
 Integration tests live in `tests/PoliPage.IntegrationTests` and hit the
