@@ -25,16 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AccountDeletionScheduled` (`ACCOUNT_DELETION_SCHEDULED`, 401), `EnvironmentNotFound`
   (`ENVIRONMENT_NOT_FOUND`, 404), `StorageError` (`STORAGE_ERROR`, 500, retried like any 5xx)
   and `TemplateHtmlMissing` (`TEMPLATE_HTML_MISSING`, 500, retried like any 5xx).
-- The test run calls the API contract's census, which fails on any method, parameter or error
-  code this SDK has and the contract does not, and the other way round. `surface.map` lists the
-  files it reads.
+- The test run calls the API contract's census, which compares the methods of `client.Render`,
+  `client.Documents` and `client.Auth`, their parameters and the error codes with the
+  contract, both ways. `surface.map` lists the files it reads.
 
 ### Changed
 
 - **Breaking:** the parameter `documentId` of `Documents.GetAsync`, `DeleteAsync`,
   `PreviewAsync`, `ThumbnailsAsync` and `ProofAsync` is named `id`, as in the SDK
   specification. A call that names the argument (`documentId: …`) no longer compiles; see
-  [MIGRATION.md](MIGRATION.md#unreleased).
+  [MIGRATION.md](MIGRATION.md).
 - CI and the Release workflow pin the API contract v0.29.0-dev.6
   ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 4),
   whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - **Breaking:** `PoliPageErrorCode.Unknown` is no longer public. The SDK still sets
-  `PoliPageException.Code` to `UNKNOWN` where it did; see [MIGRATION.md](MIGRATION.md#unreleased).
+  `PoliPageException.Code` to `UNKNOWN` where it did; see [MIGRATION.md](MIGRATION.md).
 
 ## [0.19.0] - 2026-12-05
 

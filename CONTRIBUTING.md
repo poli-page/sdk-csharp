@@ -51,9 +51,12 @@ in `policy.cancellationSdks`, and the `localProjectCheck` case is not run,
 since this SDK leaves the check of an empty `project` to the API. Because
 that last test counts the cases run before it, it fails when run alone.
 
-`CensusTests` runs the contract's census, which compares the public methods,
-parameters and error codes of the SDK with `contract.json`, both ways.
-`surface.map`, at the repository root, lists the files it reads. The test
+`CensusTests` runs the contract's census, which compares the public methods of
+`client.Render`, `client.Documents` and `client.Auth`, their parameters and the
+error codes with `contract.json`, both ways. `surface.map`, at the repository
+root, lists the files it reads. The methods of `PoliPageClient` itself
+(`RenderToFileAsync`) are not compared, and an options type counts as one
+parameter, whatever its properties. The test
 downloads `census.py` from the pinned commit and installs its requirements in a
 temporary virtual environment: it needs Python 3.9 or later (`python3`,
 `python` on Windows) and the network.
@@ -96,7 +99,9 @@ Publishing / OIDC) and creates the GitHub Release from the version's
 1. Bump `<Version>` in `Directory.Build.props`.
 2. Move `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
 3. If the release breaks the public surface (a minor bump while on 0.x,
-   a major bump from 1.0 on), add a section to `MIGRATION.md`.
+   a major bump from 1.0 on), add a section to `MIGRATION.md`, or rename
+   its `Unreleased` section to `From X to Y`, and summarise it in
+   `docs/src/content/docs/support/migration.mdx`.
 4. Merge the release commit to `main`.
 5. Run the pre-flight verification locally:
    ```bash

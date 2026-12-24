@@ -25,9 +25,9 @@ await client.Documents.GetAsync(id: doc.DocumentId);
 
 ### `PoliPageErrorCode.Unknown` is gone
 
-`PoliPageErrorCode` lists the codes of the API contract and the SDK's own, and
-`UNKNOWN` is neither. The SDK still sets `Code` to `UNKNOWN` where it did: compare
-with the string.
+`UNKNOWN` is the SDK's fallback when it has no more specific code, not a code of
+the API contract or a failure to branch on, so it has no constant any more. The SDK
+still sets `Code` to `UNKNOWN` where it did: compare with the string.
 
 ```csharp
 // before

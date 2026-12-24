@@ -26,7 +26,7 @@ public sealed class CensusScript : IAsyncLifetime
         using var http = new HttpClient();
         foreach (var file in new[] { "census.py", "requirements.txt", "queries/csharp.scm" })
         {
-            var content = await http.GetByteArrayAsync(new Uri(source + file));
+            var content = await DownloadAsync(http, new Uri(source + file), TimeSpan.FromSeconds(2));
             await File.WriteAllBytesAsync(Path.Combine(_directory, file), content);
         }
 
@@ -43,6 +43,22 @@ public sealed class CensusScript : IAsyncLifetime
     /// <summary>Runs the census on the SDK whose root is <paramref name="repository"/>.</summary>
     public Task<(int ExitCode, string Output)> RunAsync(string repository)
         => StartAsync(repository, Python, "-I", Path.Combine(_directory, "census.py"));
+
+    /// <summary>A download tried again three times, like the workflows' `curl --retry 3`.</summary>
+    internal static async Task<byte[]> DownloadAsync(HttpClient http, Uri url, TimeSpan delay)
+    {
+        for (var retry = 0; ; retry++)
+        {
+            try
+            {
+                return await http.GetByteArrayAsync(url);
+            }
+            catch (Exception ex) when (retry < 3 && ex is HttpRequestException or TaskCanceledException)
+            {
+                await Task.Delay(delay);
+            }
+        }
+    }
 
     private async Task SucceedAsync(string program, params string[] arguments)
     {
@@ -64,6 +80,37 @@ public sealed class CensusScript : IAsyncLifetime
         var errors = process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();
         return (process.ExitCode, (await output + await errors).ReplaceLineEndings("\n").TrimEnd('\n'));
+    }
+}
+
+public sealed class CensusDownloadTests
+{
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public async Task A_census_download_is_retried_three_times(int failures, bool succeeds)
+    {
+        using var handler = new FailingFirst(failures);
+        using var http = new HttpClient(handler);
+
+        var download = () => CensusScript.DownloadAsync(http, new Uri("https://census.test/census.py"), TimeSpan.Zero);
+
+        if (succeeds)
+            Assert.Equal("census"u8.ToArray(), await download());
+        else
+            await Assert.ThrowsAsync<HttpRequestException>(download);
+        Assert.Equal(4, handler.Requests);
+    }
+
+    private sealed class FailingFirst(int failures) : HttpMessageHandler
+    {
+        public int Requests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+            => ++Requests > failures
+                ? Task.FromResult(new HttpResponseMessage { Content = new StringContent("census") })
+                : Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
     }
 }
 

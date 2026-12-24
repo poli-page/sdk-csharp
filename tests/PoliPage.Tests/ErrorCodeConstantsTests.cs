@@ -176,6 +176,13 @@ public sealed class ErrorCodeConstantsTests
         PublicConstants().Should().BeEquivalentTo(expected);
     }
 
+    // Callers compare Code with the string: MIGRATION.md tells them to.
+    [Fact]
+    public void An_exception_built_without_a_code_has_the_code_UNKNOWN()
+    {
+        new PoliPageException("boom").Code.Should().Be("UNKNOWN");
+    }
+
     [Theory]
     [InlineData("VERSION_NOT_FOUND")]
     [InlineData("INVALID_VERSION_FORMAT")]
