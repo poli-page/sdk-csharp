@@ -74,7 +74,8 @@ The reference pages are not committed: `scripts/extract-api` writes them from
 the contract, `surface.map` and the XML docs of the source (`npm run build` in
 `docs/`; `POLI_CONTRACT` names a local contract, and without it the pinned one
 is downloaded). It fails on a method, parameter or code of the contract that it
-cannot find in the source.
+cannot find in the source, and on a public `Task` method of the files it reads,
+`PoliPageClient.cs` included, that gets no page.
 
 ## Integration tests
 

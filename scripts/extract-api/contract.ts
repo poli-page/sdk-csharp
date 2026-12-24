@@ -5,6 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import type { XmlDocMember } from './xml-docs.js';
 
 interface ContractParam {
@@ -86,15 +87,29 @@ const FILE_HELPER = { method: 'renderToFile', file: 'src/PoliPage/PoliPageClient
 const INPUT_TYPE = 'RenderInput';
 const DOWNLOADING = ['render.pdf', 'render.pdfStream'];
 
+/** A GET tried again three times on a dropped connection or a 5xx, like `curl --retry 3`. */
+async function download(url: string, retries = 3): Promise<{ status: number; text: string }> {
+  try {
+    const response = await fetch(url);
+    if (response.status < 500 || retries === 0) {
+      return { status: response.status, text: await response.text() };
+    }
+  } catch (error) {
+    if (retries === 0) throw error;
+  }
+  await setTimeout(2000);
+  return download(url, retries - 1);
+}
+
 /** The contract of the commit api-contract.pin names; POLI_CONTRACT names a local copy. */
 export async function loadContract(repoRoot: string): Promise<Contract> {
   const path = process.env['POLI_CONTRACT'];
   if (path) return JSON.parse(readFileSync(path, 'utf8')) as Contract;
   const sha = readFileSync(join(repoRoot, 'api-contract.pin'), 'utf8').split(' ')[0];
   const url = `https://raw.githubusercontent.com/poli-page/api-contract/${sha}/contract.json`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`extractor: ${url} answered ${response.status}`);
-  return (await response.json()) as Contract;
+  const { status, text } = await download(url);
+  if (status !== 200) throw new Error(`extractor: ${url} answered ${status}`);
+  return JSON.parse(text) as Contract;
 }
 
 function read(repoRoot: string, file: string): string {
@@ -215,6 +230,11 @@ export function referenceMethods(
     ...operations.map((o) => ({ method: o.method, source: o.source, operation: o, covers: o.params })),
     ...helpers.map((h) => ({ ...h, operation: called(h.source), covers: [] })),
   ];
+  const undocumented = sources.filter((s) => !entries.some((e) => e.source === s));
+  if (undocumented.length > 0) {
+    const names = undocumented.map((s) => `${s.className}.${s.name}`).join(', ');
+    throw new Error(`extractor: public but in no page: ${names}`);
+  }
 
   return entries.map(({ method, source, operation, covers }) => {
     const prefix = `M:PoliPage.${source.className}.${source.name}(`;
@@ -246,12 +266,10 @@ export function referenceMethods(
         ...(p.default === undefined ? {} : { default: p.default }),
       };
       if (p.type !== INPUT_TYPE) return [row];
-      const fields = operation.params.flatMap((c) => {
-        const property = properties.find((i) => fold(i.name) === fold(c.name));
-        if (!property) return [];
+      const fields = properties.map((property) => {
         const id = `P:PoliPage.${INPUT_TYPE}.${property.name}`;
         const description = described(xml.get(id)?.summary, id);
-        return [{ ...property, name: `${p.name}.${c.name}`, description }];
+        return { ...property, name: `${p.name}.${property.name}`, description };
       });
       return [row, ...fields];
     });

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Xunit;
@@ -26,6 +27,8 @@ public sealed class GeneratedReference : IAsyncLifetime
     private string Copy => Path.Combine(_directory, "repo");
 
     public string Page(string name) => Path.Combine(Copy, "docs/src/content/docs/reference", name);
+
+    public string Source(string file) => Path.Combine(Copy, file);
 
     public async Task InitializeAsync()
     {
@@ -61,8 +64,12 @@ public sealed class GeneratedReference : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    /// <summary>Generates the reference pages of the copy from a contract.</summary>
-    public async Task<(int ExitCode, string Output)> ExtractAsync(string contract)
+    /// <summary>
+    /// Generates the reference pages of the copy from a contract file; with none, the
+    /// extractor downloads the pinned one.
+    /// </summary>
+    public async Task<(int ExitCode, string Output)> ExtractAsync(
+        string? contract, params (string Name, string Value)[] environment)
     {
         var lockfile = JsonNode.Parse(await File.ReadAllTextAsync(DocsPagesTests.Full("docs/package-lock.json")))!;
         var tsx = lockfile["packages"]!["node_modules/tsx"]!["version"]!.GetValue<string>();
@@ -72,9 +79,16 @@ public sealed class GeneratedReference : IAsyncLifetime
         {
             WorkingDirectory = Copy,
         };
-        start.Environment["POLI_CONTRACT"] = contract;
+        if (contract is null)
+            start.Environment.Remove("POLI_CONTRACT");
+        else
+            start.Environment["POLI_CONTRACT"] = contract;
+        foreach (var (name, value) in environment)
+            start.Environment[name] = value;
         // The XML docs of the build under test: the extractor builds nothing.
         start.Environment["POLI_XML_DOCS"] = Path.Combine(AppContext.BaseDirectory, "PoliPage.xml");
+        // Its own npm cache: the two test processes would install tsx into a shared one at once.
+        start.Environment["npm_config_cache"] = Path.Combine(_directory, "npm");
         return await CensusScript.StartAsync(start);
     }
 
@@ -183,7 +197,7 @@ public sealed partial class DocsCoverageTests(GeneratedReference reference) : IC
     [InlineData(
         "render-to-file",
         "Task RenderToFileAsync(RenderInput input, string path, RequestOptions? options = null, CancellationToken cancellationToken = default)",
-        "input input.project input.template input.data input.metadata input.format input.orientation input.locale path options cancellationToken")]
+        "input input.Project input.Template input.Data input.Metadata input.Format input.Orientation input.Locale input.IdempotencyKey path options cancellationToken")]
     public void A_method_page_takes_its_signature_and_params_from_the_source(
         string page, string signature, string parameters)
     {
@@ -199,9 +213,9 @@ public sealed partial class DocsCoverageTests(GeneratedReference reference) : IC
         var rows = Rows(Read("methods/render-pdf.mdx"), "params")
             .ToDictionary(r => r["name"]!.GetValue<string>(), StringComparer.Ordinal);
 
-        Assert.Equal("RenderMetadata?", rows["input.metadata"]["type"]!.GetValue<string>());
-        Assert.False(rows["input.metadata"]["required"]!.GetValue<bool>());
-        Assert.True(rows["input.data"]["required"]!.GetValue<bool>());
+        Assert.Equal("RenderMetadata?", rows["input.Metadata"]["type"]!.GetValue<string>());
+        Assert.False(rows["input.Metadata"]["required"]!.GetValue<bool>());
+        Assert.True(rows["input.Data"]["required"]!.GetValue<bool>());
         Assert.Equal("null", rows["options"]["default"]!.GetValue<string>());
         Assert.Equal(
             "Token to cancel the operation.", rows["cancellationToken"]["description"]!.GetValue<string>());
@@ -292,6 +306,69 @@ public sealed partial class DocsCoverageTests(GeneratedReference reference) : IC
         finally
         {
             File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public async Task The_extractor_fails_on_a_public_method_with_no_page()
+    {
+        var client = reference.Source("src/PoliPage/PoliPageClient.cs");
+        var code = await File.ReadAllTextAsync(client);
+        try
+        {
+            await File.WriteAllTextAsync(
+                client, code + "\n    public Task SecondHelperAsync(string path) => Task.CompletedTask;\n");
+
+            var (exitCode, output) = await reference.ExtractAsync(GeneratedReference.ContractPath);
+
+            Assert.NotEqual(0, exitCode);
+            Assert.Contains("PoliPageClient.SecondHelperAsync", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await File.WriteAllTextAsync(client, code);
+        }
+    }
+
+    // A preload stands in for fetch: it fails the first calls, then answers the contract.
+    private const string FailingFetch = """
+        import { readFileSync } from 'node:fs';
+        let left = Number(process.env.STUB_FAILURES);
+        globalThis.fetch = async () => {
+          if (left-- <= 0) return new Response(readFileSync(process.env.STUB_CONTRACT));
+          if (process.env.STUB_FAILURE === 'drop') throw new TypeError('fetch failed');
+          return new Response('', { status: Number(process.env.STUB_FAILURE) });
+        };
+        """;
+
+    [Theory]
+    [InlineData("drop", 3, null)]
+    [InlineData("503", 3, null)]
+    [InlineData("503", 4, "answered 503")]
+    [InlineData("404", 1, "answered 404")] // Not worth another try.
+    public async Task The_contract_download_is_retried_three_times(string failure, int failures, string? error)
+    {
+        var directory = Directory.CreateTempSubdirectory("poli-page-fetch-").FullName;
+        try
+        {
+            var preload = Path.Combine(directory, "fetch.mjs");
+            await File.WriteAllTextAsync(preload, FailingFetch);
+
+            var (exitCode, output) = await reference.ExtractAsync(
+                contract: null,
+                ("NODE_OPTIONS", $"--import {new Uri(preload).AbsoluteUri}"),
+                ("STUB_CONTRACT", GeneratedReference.ContractPath),
+                ("STUB_FAILURE", failure),
+                ("STUB_FAILURES", failures.ToString(CultureInfo.InvariantCulture)));
+
+            if (error is null)
+                Assert.True(exitCode == 0, output);
+            else
+                Assert.Contains(error, output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
         }
     }
 
