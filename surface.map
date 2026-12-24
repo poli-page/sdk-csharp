@@ -1,0 +1,25 @@
+{
+	"sdk": "csharp",
+	"files": [
+		"src/PoliPage/Render.cs",
+		"src/PoliPage/Documents.cs",
+		"src/PoliPage/Auth.cs",
+		"src/PoliPage/Inputs/RenderInput.cs"
+	],
+	"types": {
+		"render": ["Render"],
+		"documents": ["Documents"],
+		"auth": ["Auth"]
+	},
+	"codes": ["src/PoliPage/PoliPageErrorCode.cs"],
+	"members": {
+		"documents.verifyBytes": "src/PoliPage/Documents.cs:VerifyBytesAsync",
+		"documents.verifyFile": "src/PoliPage/Documents.cs:VerifyFileAsync"
+	},
+	"params": {
+		"CancellationToken": "signal",
+		"ThumbnailOptions": "thumbnails",
+		"RequestOptions": "timeout"
+	},
+	"localParams": ["timeout", "signal", "idempotencyKey"]
+}

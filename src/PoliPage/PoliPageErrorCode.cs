@@ -62,6 +62,18 @@ public static class PoliPageErrorCode
     /// <summary>The organisation has been purged and all data removed.</summary>
     public const string OrganizationPurged = "ORGANIZATION_PURGED";
 
+    /// <summary>
+    /// The organisation is scheduled for deletion: every call with its API keys is refused,
+    /// reads included, until the deletion is cancelled (HTTP 401). Not retried.
+    /// </summary>
+    public const string OrganizationDeletionScheduled = "ORGANIZATION_DELETION_SCHEDULED";
+
+    /// <summary>
+    /// The API key is a personal one and its owner's account is scheduled for deletion
+    /// (HTTP 401). Not retried. Service account keys keep working.
+    /// </summary>
+    public const string AccountDeletionScheduled = "ACCOUNT_DELETION_SCHEDULED";
+
     /// <summary>The organisation is in its payment grace period (HTTP 403).</summary>
     public const string OrganizationPaymentGrace = "ORGANIZATION_PAYMENT_GRACE";
 
@@ -83,6 +95,12 @@ public static class PoliPageErrorCode
 
     /// <summary>The project does not exist (HTTP 404).</summary>
     public const string ProjectNotFound = "PROJECT_NOT_FOUND";
+
+    /// <summary>
+    /// The environment does not exist (HTTP 404). The render and preview routes declare it,
+    /// although deleting an environment revokes its keys.
+    /// </summary>
+    public const string EnvironmentNotFound = "ENVIRONMENT_NOT_FOUND";
 
     /// <summary>The project has not been published to the API key's environment (HTTP 404).</summary>
     public const string ProjectNotInEnvironment = "PROJECT_NOT_IN_ENVIRONMENT";
@@ -166,6 +184,18 @@ public static class PoliPageErrorCode
     public const string InternalError = "INTERNAL_ERROR";
 
     /// <summary>
+    /// The lookup of the organisation's storage failed (HTTP 500). Retried automatically like
+    /// any other 5xx.
+    /// </summary>
+    public const string StorageError = "STORAGE_ERROR";
+
+    /// <summary>
+    /// A render or preview found the template but not its stored HTML (HTTP 500). Retried
+    /// automatically like any other 5xx.
+    /// </summary>
+    public const string TemplateHtmlMissing = "TEMPLATE_HTML_MISSING";
+
+    /// <summary>
     /// The organisation's own storage bucket refuses access (HTTP 502). Not retried: it
     /// lasts until the bucket access is restored.
     /// </summary>
@@ -234,5 +264,5 @@ public static class PoliPageErrorCode
     /// Fallback for SDK-internal errors that have no more specific code, such as a
     /// 2xx response with an empty body or an exception built without a code.
     /// </summary>
-    public const string Unknown = "UNKNOWN";
+    internal const string Unknown = "UNKNOWN";
 }

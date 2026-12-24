@@ -104,7 +104,7 @@ public sealed class ErrorCodeConstantsTests
     }
 
     // ------------------------------------------------------------------ //
-    // Full known-code set: 36 API codes + 7 SDK codes + Unknown
+    // Full known-code set: 43 API codes + 7 SDK codes
     // ------------------------------------------------------------------ //
 
     private static Dictionary<string, string> PublicConstants()
@@ -158,6 +158,11 @@ public sealed class ErrorCodeConstantsTests
             ["RenderTimeout"] = "RENDER_TIMEOUT",
             ["ProofNotAvailable"] = "PROOF_NOT_AVAILABLE",
             ["ProofSigningUnavailable"] = "PROOF_SIGNING_UNAVAILABLE",
+            ["OrganizationDeletionScheduled"] = "ORGANIZATION_DELETION_SCHEDULED",
+            ["AccountDeletionScheduled"] = "ACCOUNT_DELETION_SCHEDULED",
+            ["EnvironmentNotFound"] = "ENVIRONMENT_NOT_FOUND",
+            ["StorageError"] = "STORAGE_ERROR",
+            ["TemplateHtmlMissing"] = "TEMPLATE_HTML_MISSING",
             // SDK codes
             ["InvalidOptions"] = "invalid_options",
             ["NetworkError"] = "network_error",
@@ -166,11 +171,16 @@ public sealed class ErrorCodeConstantsTests
             ["DownloadFailed"] = "DOWNLOAD_FAILED",
             ["InvalidResponse"] = "invalid_response",
             ["IoError"] = "io_error",
-            // SDK-internal fallback
-            ["Unknown"] = "UNKNOWN",
         };
 
         PublicConstants().Should().BeEquivalentTo(expected);
+    }
+
+    // Callers compare Code with the string: MIGRATION.md tells them to.
+    [Fact]
+    public void An_exception_built_without_a_code_has_the_code_UNKNOWN()
+    {
+        new PoliPageException("boom").Code.Should().Be("UNKNOWN");
     }
 
     [Theory]

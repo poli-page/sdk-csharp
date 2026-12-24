@@ -10,6 +10,8 @@ public class PoliPageException : Exception
     /// <summary>
     /// The wire-level error code returned by the API (e.g. <c>"INVALID_API_KEY"</c>).
     /// Use <see cref="PoliPageErrorCode"/> constants to compare without magic strings.
+    /// It is <c>UNKNOWN</c>, which has no constant, when the SDK has no more specific code (an
+    /// exception built without a code, for example).
     /// </summary>
     public string Code { get; }
 

@@ -6,6 +6,37 @@ NuGet package. We follow
 package is on 0.x, a breaking change bumps the minor version; from 1.0 on,
 only a major version bump breaks. Every breaking release has an entry here.
 
+## Unreleased
+
+### The document methods take `id`
+
+The parameter `documentId` of `Documents.GetAsync`, `DeleteAsync`, `PreviewAsync`,
+`ThumbnailsAsync` and `ProofAsync` is now `id`. Positional calls are unchanged; a call
+that names the argument no longer compiles. The `ParamName` of the
+`ArgumentNullException` they throw is `id` too.
+
+```csharp
+// before
+await client.Documents.GetAsync(documentId: doc.DocumentId);
+
+// after
+await client.Documents.GetAsync(id: doc.DocumentId);
+```
+
+### `PoliPageErrorCode.Unknown` is gone
+
+`UNKNOWN` is the SDK's fallback when it has no more specific code, not a code of
+the API contract or a failure to branch on, so it has no constant any more. The SDK
+still sets `Code` to `UNKNOWN` where it did: compare with the string.
+
+```csharp
+// before
+catch (PoliPageException ex) when (ex.Code == PoliPageErrorCode.Unknown) { }
+
+// after
+catch (PoliPageException ex) when (ex.Code == "UNKNOWN") { }
+```
+
 ## From 0.11.0 to 0.13.0
 
 The SDK now shares its major.minor with the Poli Page API, so there is no
