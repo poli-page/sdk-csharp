@@ -12,11 +12,11 @@ namespace PoliPage.Tests.Contract;
 // contract. These tests need Node 20+, Python 3.9+, git and the network.
 
 /// <summary>A copy of the repository with its reference pages generated.</summary>
-public sealed class GeneratedReference : IAsyncLifetime
+public sealed class GeneratedReference : IAsyncLifetime, IDisposable
 {
     // One per test process: `dotnet test` runs the two target frameworks side by side, so the
     // pages are never generated into the repository itself.
-    private readonly string _directory = Directory.CreateTempSubdirectory("poli-page-reference-").FullName;
+    private readonly TempDirectory _directory = new();
 
     private string _history = "";
 
@@ -24,7 +24,7 @@ public sealed class GeneratedReference : IAsyncLifetime
         Environment.GetEnvironmentVariable("POLI_CONTRACT")
         ?? throw new InvalidOperationException("POLI_CONTRACT is not set (see CONTRIBUTING.md)"));
 
-    private string Copy => Path.Combine(_directory, "repo");
+    private string Copy => Path.Combine(_directory.Path, "repo");
 
     public string Page(string name) => Path.Combine(Copy, "docs/src/content/docs/reference", name);
 
@@ -47,7 +47,7 @@ public sealed class GeneratedReference : IAsyncLifetime
         var check = await CensusScript.PinnedAsync("check-consumer.py");
         using var http = new HttpClient();
         await File.WriteAllBytesAsync(
-            Path.Combine(_directory, "check-consumer.py"),
+            Path.Combine(_directory.Path, "check-consumer.py"),
             await CensusScript.DownloadAsync(http, check, TimeSpan.FromSeconds(2)));
         _history = await HistoryAsync(repository);
 
@@ -55,14 +55,9 @@ public sealed class GeneratedReference : IAsyncLifetime
         Assert.True(exitCode == 0, output);
     }
 
-    public Task DisposeAsync()
-    {
-        // git writes its objects read-only, which Windows refuses to delete.
-        foreach (var file in Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories))
-            File.SetAttributes(file, FileAttributes.Normal);
-        Directory.Delete(_directory, recursive: true);
-        return Task.CompletedTask;
-    }
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    public void Dispose() => _directory.Dispose();
 
     /// <summary>
     /// Generates the reference pages of the copy from a contract file; with none, the
@@ -90,7 +85,7 @@ public sealed class GeneratedReference : IAsyncLifetime
         // The XML docs of the build under test: the extractor builds nothing.
         start.Environment["POLI_XML_DOCS"] = Path.Combine(AppContext.BaseDirectory, "PoliPage.xml");
         // Its own npm cache: the two test processes would install tsx into a shared one at once.
-        start.Environment["npm_config_cache"] = Path.Combine(_directory, "npm");
+        start.Environment["npm_config_cache"] = Path.Combine(_directory.Path, "npm");
         return await Cli.RunAsync(start);
     }
 
@@ -99,7 +94,7 @@ public sealed class GeneratedReference : IAsyncLifetime
     {
         var start = new ProcessStartInfo(
             CensusScript.SystemPython,
-            ["-I", Path.Combine(_directory, "check-consumer.py"), "docs"])
+            ["-I", Path.Combine(_directory.Path, "check-consumer.py"), "docs"])
         {
             WorkingDirectory = Copy,
         };
@@ -117,8 +112,8 @@ public sealed class GeneratedReference : IAsyncLifetime
 
         var origin = await GitAsync(repository, "remote", "get-url", "origin");
         var head = await GitAsync(repository, "rev-parse", "HEAD");
-        var history = Path.Combine(_directory, "history.git");
-        await GitAsync(_directory, "init", "--quiet", "--bare", history);
+        var history = Path.Combine(_directory.Path, "history.git");
+        await GitAsync(_directory.Path, "init", "--quiet", "--bare", history);
         await GitAsync(history, "fetch", "--quiet", "--tags", origin, head);
         await GitAsync(history, "update-ref", "--no-deref", "HEAD", head);
         return history;
@@ -349,28 +344,21 @@ public sealed partial class DocsCoverageTests(GeneratedReference reference) : IC
     [InlineData("404", 1, "answered 404")] // Not worth another try.
     public async Task The_contract_download_is_retried_three_times(string failure, int failures, string? error)
     {
-        var directory = Directory.CreateTempSubdirectory("poli-page-fetch-").FullName;
-        try
-        {
-            var preload = Path.Combine(directory, "fetch.mjs");
-            await File.WriteAllTextAsync(preload, FailingFetch);
+        using var directory = new TempDirectory();
+        var preload = Path.Combine(directory.Path, "fetch.mjs");
+        await File.WriteAllTextAsync(preload, FailingFetch);
 
-            var (exitCode, output) = await reference.ExtractAsync(
-                contract: null,
-                ("NODE_OPTIONS", $"--import {new Uri(preload).AbsoluteUri}"),
-                ("STUB_CONTRACT", GeneratedReference.ContractPath),
-                ("STUB_FAILURE", failure),
-                ("STUB_FAILURES", failures.ToString(CultureInfo.InvariantCulture)));
+        var (exitCode, output) = await reference.ExtractAsync(
+            contract: null,
+            ("NODE_OPTIONS", $"--import {new Uri(preload).AbsoluteUri}"),
+            ("STUB_CONTRACT", GeneratedReference.ContractPath),
+            ("STUB_FAILURE", failure),
+            ("STUB_FAILURES", failures.ToString(CultureInfo.InvariantCulture)));
 
-            if (error is null)
-                Assert.True(exitCode == 0, output);
-            else
-                Assert.Contains(error, output, StringComparison.Ordinal);
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
+        if (error is null)
+            Assert.True(exitCode == 0, output);
+        else
+            Assert.Contains(error, output, StringComparison.Ordinal);
     }
 
     private static JsonNode Contract() => JsonNode.Parse(File.ReadAllText(GeneratedReference.ContractPath))!;
