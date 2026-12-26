@@ -49,7 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PreviewAsync`, `ThumbnailsAsync` and `ProofAsync` is named `id`, as in the SDK
   specification. A call that names the argument (`documentId: …`) no longer compiles; see
   [MIGRATION.md](MIGRATION.md).
-- CI and the Release workflow pin the API contract v0.29.0-dev.6
+- CI and the Release workflow pin the API contract v0.29.0
   ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 4),
   whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
   it has to run, including the `render.preview` and `auth.whoami` cases added in v0.25.0,
@@ -57,7 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The session error codes (`MISSING_ORG_CONTEXT`, `SESSION_EXPIRED`,
   `MFA_ENROLMENT_REQUIRED`, `NOT_A_MEMBER`, `CLIENT_VERSION_UNSUPPORTED`) are carried
   verbatim in `PoliPageException.Code` and mapped by their HTTP status; they have no
-  `PoliPageErrorCode` constant.
+  `PoliPageErrorCode` constant. In this contract `documents.thumbnails` no longer answers
+  `OVERAGE_CAP_EXCEEDED`; the constant stays, for the render calls.
 
 ### Removed
 
