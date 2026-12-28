@@ -19,7 +19,7 @@ The `PoliPageClient` constructor accepts a `PoliPageClientOptions` record. Every
 - `HttpClient` — externally-managed `HttpClient` to share across requests. Caller retains ownership.
 - `DownloadHttpClient` — externally-managed `HttpClient` for the presigned PDF downloads, which carry none of the API's headers. `RequestTimeout` bounds them whatever this client does. Defaults to a bare client the SDK owns, with no timeout of its own.
 - `Logger` — an `ILogger<PoliPageClient>`. The SDK writes no log entry to it yet. Defaults to a no-op logger.
-- `OnRetry` / `OnError` — observability callbacks. Synchronous, exception-safe.
+- `OnRequest` / `OnResponse` / `OnRetry` / `OnError` — observability callbacks (see [Observability](../../production/observability/#callbacks)). Synchronous, exception-safe.
 
 ## Injecting an HttpClient
 

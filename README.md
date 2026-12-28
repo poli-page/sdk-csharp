@@ -321,6 +321,8 @@ var pdf = await client.Render.PdfAsync(input, new RequestOptions
 | `HttpClient`       | `HttpClient`               | new instance             | Inject custom transport / handlers |
 | `DownloadHttpClient` | `HttpClient`             | new bare instance        | Presigned PDF downloads, without the API's headers |
 | `Logger`           | `ILogger<PoliPageClient>`  | `NullLogger`             | Accepted; no log entry is written to it yet |
+| `OnRequest`        | `Action<RequestEvent>`     | null                     | Fires before each API attempt, retries included |
+| `OnResponse`       | `Action<ResponseEvent>`    | null                     | Fires for each 2xx answer, once its body is read |
 | `OnRetry`          | `Action<RetryEvent>`       | null                     | Fires before each retry sleep; `Attempt` is the attempt about to start (2 for the first retry) |
 | `OnError`          | `Action<Exception>`        | null                     | Fires once with the error a call is about to throw |
 
@@ -431,7 +433,7 @@ byte[] pdf = await client.Render.PdfAsync(new RenderInput
 });
 ```
 
-For SDK-level events, register hooks:
+For SDK-level events, register hooks. There are four: `OnRequest` (before each API attempt), `OnResponse` (each 2xx answer), `OnRetry` (before each retry's wait) and `OnError` (the error a call is about to throw).
 
 <!-- example: examples/docs/event-hooks.cs -->
 ```csharp
@@ -484,7 +486,43 @@ public class TracingHandler : DelegatingHandler
 }
 ```
 
-The SDK emits one OpenTelemetry activity per HTTP attempt under the source name `PoliPage` — register it on your `TracerProviderBuilder` to capture spans automatically.
+The SDK creates no activity source of its own. To trace its calls, start an activity from your own source in `OnRequest` and stop it in `OnResponse`. `OnResponse` fires for 2xx answers only, so the activity of a failed attempt is never stopped, and never exported: `OnRetry` and `OnError` report those failures.
+
+<!-- example: examples/docs/activity.cs -->
+```csharp
+using System.Diagnostics;
+using PoliPage;
+
+// Your own source: register it with AddSource("billing") on your TracerProviderBuilder.
+using var activities = new ActivitySource("billing");
+
+var client = new PoliPageClient(new PoliPageClientOptions
+{
+    ApiKey    = Environment.GetEnvironmentVariable("POLI_PAGE_API_KEY")!,
+    OnRequest = evt => activities.StartActivity($"{evt.Method} Poli Page", ActivityKind.Client)
+        ?.SetTag("url.full", evt.Url)
+        .SetTag("poli.attempt", evt.Attempt),
+    OnResponse = evt =>
+    {
+        // Stop the attempt's activity only: with no listener, Activity.Current is your own.
+        if (Activity.Current is { } activity && activity.Source == activities)
+        {
+            activity.SetTag("http.response.status_code", evt.Status)
+                .SetTag("poli.request_id", evt.RequestId)
+                .Dispose();
+        }
+    },
+    OnRetry = evt   => Console.WriteLine($"retry #{evt.Attempt} after {evt.Delay}: {evt.Reason}"),
+    OnError = error => Console.Error.WriteLine(error),
+});
+
+byte[] pdf = await client.Render.PdfAsync(new RenderInput
+{
+    Project  = "billing",
+    Template = "invoice",
+    Data     = new { invoiceNumber = "INV-001" },
+});
+```
 
 ## Retries & idempotency
 

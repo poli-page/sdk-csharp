@@ -50,6 +50,7 @@ public sealed class DocsExamplesTests
         ("render-pdf", ["render.pdf.ok"], [Render, Storage]),
         ("render-preview", ["render.preview.ok"], ["POST /v1/preview"]),
         ("render-to-file", ["render.pdf.ok"], [Render, Storage]),
+        ("docs/activity", ["render.pdf.ok"], [Render, Storage]),
         ("docs/cancellation", ["render.pdf.ok"], [Render, Storage]),
         ("docs/cancellation-example", ["render.pdf.ok"], [Render, Storage]),
         ("docs/cancellation-token", ["render.pdf.ok"], [Render, Storage]),
@@ -94,6 +95,29 @@ public sealed class DocsExamplesTests
             .Select(f => Path.GetRelativePath(examples, f).Replace('\\', '/')[..^3]);
 
         files.Should().BeEquivalentTo(Rows.Select(r => r.Example));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task Activity_example_stops_its_own_activity_and_never_the_callers(bool listening, int expected)
+    {
+        var stopped = new List<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => listening && source.Name == "billing",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = stopped.Add,
+        };
+        ActivitySource.AddActivityListener(listener);
+        await using var server = new MockServer(origin => [.. Answers("render.pdf.ok", origin)]);
+        using var caller = new Activity("caller").Start();
+
+        await RunAsync("activity", new Uri(server.Origin));
+
+        caller.IsStopped.Should().BeFalse();
+        stopped.Select(a => (a.ParentId, a.GetTagItem("http.response.status_code")))
+            .Should().Equal(Enumerable.Repeat((caller.Id, (object?)200), expected));
     }
 
     [Theory]
