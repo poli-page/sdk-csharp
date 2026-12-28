@@ -19,9 +19,9 @@ Pass an `ILogger<PoliPageClient>` to receive structured log entries: one DEBUG p
 
 ## Callbacks
 
-`OnRequest(RequestEvent)` fires before each API attempt, retries included, with `Method`, `Url` and `Attempt`. `OnResponse(ResponseEvent)` fires for each 2xx answer once its body is read, with `Status`, `RequestId` and `DurationMs`. Neither reports the presigned PDF download.
+`OnRequest(RequestEvent)` fires before each API attempt, retries included, with `Method`, `Url` and `Attempt`. `OnResponse(ResponseEvent)` fires for each 2xx answer once its body is read, with `Status`, `RequestId` and `DurationMs`. No callback, `OnError` included, reports the presigned PDF download: its failure is only thrown to the caller.
 
-`OnRetry(RetryEvent)` fires before each retry sleep with `Attempt` (the attempt about to start: `2` for the first retry), `Delay`, `StatusCode`, and `Reason`. `OnError(Exception)` fires once with the error a call is about to throw: after the retries, at once for an error that is not retried, and with `aborted` when you cancel.
+`OnRetry(RetryEvent)` fires before each retry sleep with `Attempt` (the attempt about to start: `2` for the first retry), `Delay`, `StatusCode`, and `Reason`. `OnError(Exception)` fires once with the error an API call is about to throw: after the retries, at once for an error that is not retried, and with `aborted` when you cancel.
 
 All four callbacks are synchronous and exception-safe — a callback that throws is swallowed by the SDK and does not break the request.
 
@@ -29,7 +29,7 @@ All four callbacks are synchronous and exception-safe — a callback that throws
 
 ## Tracing
 
-The SDK creates no activity source of its own. To trace its calls, start an activity from your own source in `OnRequest` and stop it in `OnResponse`. `OnResponse` fires for 2xx answers only, so the activity of a failed attempt is never stopped, and never exported: `OnRetry` and `OnError` report those failures.
+The SDK creates no activity source of its own. To trace its calls, start an activity from your own source in `OnRequest` and stop it in `OnResponse`. `OnResponse` fires for 2xx answers only, so the activity of a failed attempt is never stopped, and never exported: `OnRetry` and `OnError` report those failures. If you also export `HttpClient` spans, the one of a failed attempt then has no parent in the trace: to trace failures too, use the `HttpClient` instrumentation alone, or start and stop the activity in a `DelegatingHandler` of the `HttpClient` you inject.
 
 <Code code={activityExample} lang="csharp" />
 

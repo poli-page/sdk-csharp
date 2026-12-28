@@ -324,7 +324,7 @@ var pdf = await client.Render.PdfAsync(input, new RequestOptions
 | `OnRequest`        | `Action<RequestEvent>`     | null                     | Fires before each API attempt, retries included |
 | `OnResponse`       | `Action<ResponseEvent>`    | null                     | Fires for each 2xx answer, once its body is read |
 | `OnRetry`          | `Action<RetryEvent>`       | null                     | Fires before each retry sleep; `Attempt` is the attempt about to start (2 for the first retry) |
-| `OnError`          | `Action<Exception>`        | null                     | Fires once with the error a call is about to throw |
+| `OnError`          | `Action<Exception>`        | null                     | Fires once with the error an API call is about to throw |
 
 ## Error handling
 
@@ -433,7 +433,7 @@ byte[] pdf = await client.Render.PdfAsync(new RenderInput
 });
 ```
 
-For SDK-level events, register hooks. There are four: `OnRequest` (before each API attempt), `OnResponse` (each 2xx answer), `OnRetry` (before each retry's wait) and `OnError` (the error a call is about to throw).
+For SDK-level events, register hooks. There are four: `OnRequest` (before each API attempt), `OnResponse` (each 2xx answer), `OnRetry` (before each retry's wait) and `OnError` (the error an API call is about to throw).
 
 <!-- example: examples/docs/event-hooks.cs -->
 ```csharp
@@ -486,7 +486,7 @@ public class TracingHandler : DelegatingHandler
 }
 ```
 
-The SDK creates no activity source of its own. To trace its calls, start an activity from your own source in `OnRequest` and stop it in `OnResponse`. `OnResponse` fires for 2xx answers only, so the activity of a failed attempt is never stopped, and never exported: `OnRetry` and `OnError` report those failures.
+The SDK creates no activity source of its own. To trace its calls, start an activity from your own source in `OnRequest` and stop it in `OnResponse`. `OnResponse` fires for 2xx answers only, so the activity of a failed attempt is never stopped, and never exported: `OnRetry` and `OnError` report those failures. If you also export `HttpClient` spans, the one of a failed attempt then has no parent in the trace: to trace failures too, use the `HttpClient` instrumentation alone, or start and stop the activity in a `DelegatingHandler` of the `HttpClient` you inject.
 
 <!-- example: examples/docs/activity.cs -->
 ```csharp
