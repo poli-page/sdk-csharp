@@ -69,6 +69,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The README and the Observability page no longer name a `PoliPage` activity source: the SDK
+  creates none. They show how to start an activity of your own from `OnRequest` and
+  `OnResponse` instead, and list all four callbacks.
 - The docs and comments say that `sandbox` documents expire at most 7 days after
   creation, not 30 days.
 

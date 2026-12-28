@@ -62,6 +62,13 @@ public sealed partial class DocsPagesTests
         matchTimeoutMilliseconds: 1000)]
     private static partial Regex RawImport();
 
+    /// <summary>A line that gives <c>PoliPage</c> as the name of an activity source.</summary>
+    [GeneratedRegex(
+        @"^(?=.*(activity source|source name|AddSource)).*[`""]PoliPage[`""].*$",
+        RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture,
+        matchTimeoutMilliseconds: 1000)]
+    private static partial Regex SdkActivitySource();
+
     [Theory]
     [MemberData(nameof(PageNames))]
     public void Page_has_no_inline_CSharp_and_only_allowed_commands(string page)
@@ -95,6 +102,11 @@ public sealed partial class DocsPagesTests
             }
         }
     }
+
+    [Theory]
+    [MemberData(nameof(PageNames))]
+    public void Page_names_no_activity_source_of_the_SDK(string page)
+        => SdkActivitySource().Matches(Read(page)).Should().BeEmpty("the SDK creates no activity source");
 
     [Theory]
     [MemberData(nameof(DocsPageNames))]
