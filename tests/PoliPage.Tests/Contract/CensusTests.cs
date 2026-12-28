@@ -11,10 +11,10 @@ namespace PoliPage.Tests.Contract;
 /// <summary>census.py of the pinned commit, in a temporary virtual environment.</summary>
 public sealed class CensusScript : IAsyncLifetime
 {
-    // One per test process: `dotnet test` runs the two target frameworks side by side.
     /// <summary>How many times <see cref="DownloadAsync"/> tries again.</summary>
     internal const int Retries = 12;
 
+    // One per test process: `dotnet test` runs the two target frameworks side by side.
     private readonly string _directory = Directory.CreateTempSubdirectory("poli-page-census-").FullName;
 
     private string Python => Path.Combine(
