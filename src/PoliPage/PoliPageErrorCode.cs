@@ -151,6 +151,12 @@ public static class PoliPageErrorCode
     /// </summary>
     public const string TemplateUnsafe = "TEMPLATE_UNSAFE";
 
+    /// <summary>
+    /// A render, preview or thumbnails call needs a feature the API does not support
+    /// (HTTP 422). Not retried.
+    /// </summary>
+    public const string UnsupportedFeature = "UNSUPPORTED_FEATURE";
+
     /// <summary>The render request body is too large (HTTP 413).</summary>
     public const string RenderBodyTooLarge = "RENDER_BODY_TOO_LARGE";
 

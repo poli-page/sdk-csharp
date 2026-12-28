@@ -104,7 +104,7 @@ public sealed class ErrorCodeConstantsTests
     }
 
     // ------------------------------------------------------------------ //
-    // Full known-code set: 43 API codes + 7 SDK codes
+    // Full known-code set: 44 API codes + 7 SDK codes
     // ------------------------------------------------------------------ //
 
     private static Dictionary<string, string> PublicConstants()
@@ -163,6 +163,7 @@ public sealed class ErrorCodeConstantsTests
             ["EnvironmentNotFound"] = "ENVIRONMENT_NOT_FOUND",
             ["StorageError"] = "STORAGE_ERROR",
             ["TemplateHtmlMissing"] = "TEMPLATE_HTML_MISSING",
+            ["UnsupportedFeature"] = "UNSUPPORTED_FEATURE",
             // SDK codes
             ["InvalidOptions"] = "invalid_options",
             ["NetworkError"] = "network_error",
