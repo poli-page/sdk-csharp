@@ -12,6 +12,9 @@ namespace PoliPage.Tests.Contract;
 public sealed class CensusScript : IAsyncLifetime
 {
     // One per test process: `dotnet test` runs the two target frameworks side by side.
+    /// <summary>How many times <see cref="DownloadAsync"/> tries again.</summary>
+    internal const int Retries = 12;
+
     private readonly string _directory = Directory.CreateTempSubdirectory("poli-page-census-").FullName;
 
     private string Python => Path.Combine(
@@ -33,7 +36,7 @@ public sealed class CensusScript : IAsyncLifetime
         using var http = new HttpClient();
         foreach (var file in new[] { "census.py", "requirements.txt", "queries/csharp.scm" })
         {
-            var content = await DownloadAsync(http, await PinnedAsync("census/" + file), TimeSpan.FromSeconds(2));
+            var content = await DownloadAsync(http, await PinnedAsync("census/" + file), TimeSpan.FromSeconds(5));
             await File.WriteAllBytesAsync(Path.Combine(_directory, file), content);
         }
 
@@ -51,7 +54,7 @@ public sealed class CensusScript : IAsyncLifetime
     public Task<(int ExitCode, string Output)> RunAsync(string repository)
         => Cli.RunAsync(repository, Python, "-I", Path.Combine(_directory, "census.py"));
 
-    /// <summary>A download tried again three times, like the workflows' `curl --retry 3`.</summary>
+    /// <summary>A download tried again for about a minute, as in the workflows.</summary>
     internal static async Task<byte[]> DownloadAsync(HttpClient http, Uri url, TimeSpan delay)
     {
         for (var retry = 0; ; retry++)
@@ -60,7 +63,7 @@ public sealed class CensusScript : IAsyncLifetime
             {
                 return await http.GetByteArrayAsync(url);
             }
-            catch (Exception ex) when (retry < 3 && ex is HttpRequestException or TaskCanceledException)
+            catch (Exception ex) when (retry < Retries && ex is HttpRequestException or TaskCanceledException)
             {
                 await Task.Delay(delay);
             }
@@ -71,9 +74,9 @@ public sealed class CensusScript : IAsyncLifetime
 public sealed class CensusDownloadTests
 {
     [Theory]
-    [InlineData(3, true)]
-    [InlineData(4, false)]
-    public async Task A_census_download_is_retried_three_times(int failures, bool succeeds)
+    [InlineData(CensusScript.Retries, true)]
+    [InlineData(CensusScript.Retries + 1, false)]
+    public async Task A_census_download_is_retried(int failures, bool succeeds)
     {
         using var handler = new FailingFirst(failures);
         using var http = new HttpClient(handler);
@@ -84,7 +87,7 @@ public sealed class CensusDownloadTests
             Assert.Equal("census"u8.ToArray(), await download());
         else
             await Assert.ThrowsAsync<HttpRequestException>(download);
-        Assert.Equal(4, handler.Requests);
+        Assert.Equal(CensusScript.Retries + 1, handler.Requests);
     }
 
     private sealed class FailingFirst(int failures) : HttpMessageHandler
