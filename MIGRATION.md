@@ -183,7 +183,7 @@ compatibility shim.
 The old test and service-account key prefixes are gone: standard and
 service keys share the `pp_{env}_…` format. Create a key in the environment
 you render in; a `sandbox` key (watermarked, not counted toward your quota,
-documents expire after 30 days) replaces a test key. The SDK does not check
+documents expire within 7 days) replaces a test key. The SDK does not check
 the key's format, and it never sends an environment.
 
 ### Render input: `ProjectModeInput` → `RenderInput`, no `Version`

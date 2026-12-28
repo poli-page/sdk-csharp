@@ -331,9 +331,13 @@ public sealed partial class DocsCoverageTests(GeneratedReference reference) : IC
         }
     }
 
-    // A preload stands in for fetch: it fails the first calls, then answers the contract.
+    // A preload stands in for fetch: it fails the first calls, then answers the contract. The waits between tries are skipped.
     private const string FailingFetch = """
         import { readFileSync } from 'node:fs';
+        import { syncBuiltinESMExports } from 'node:module';
+        import timers from 'node:timers/promises';
+        timers.setTimeout = async () => {};
+        syncBuiltinESMExports();
         let left = Number(process.env.STUB_FAILURES);
         globalThis.fetch = async () => {
           if (left-- <= 0) return new Response(readFileSync(process.env.STUB_CONTRACT));
@@ -343,11 +347,11 @@ public sealed partial class DocsCoverageTests(GeneratedReference reference) : IC
         """;
 
     [Theory]
-    [InlineData("drop", 3, null)]
-    [InlineData("503", 3, null)]
-    [InlineData("503", 4, "answered 503")]
+    [InlineData("drop", 12, null)]
+    [InlineData("503", 12, null)]
+    [InlineData("503", 13, "answered 503")]
     [InlineData("404", 1, "answered 404")] // Not worth another try.
-    public async Task The_contract_download_is_retried_three_times(string failure, int failures, string? error)
+    public async Task The_contract_download_is_retried(string failure, int failures, string? error)
     {
         using var directory = new TempDirectory();
         var preload = Path.Combine(directory.Path, "fetch.mjs");

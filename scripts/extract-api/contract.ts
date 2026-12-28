@@ -87,8 +87,8 @@ const FILE_HELPER = { method: 'renderToFile', file: 'src/PoliPage/PoliPageClient
 const INPUT_TYPE = 'RenderInput';
 const DOWNLOADING = ['render.pdf', 'render.pdfStream'];
 
-/** A GET tried again three times on a dropped connection or a 5xx, like `curl --retry 3`. */
-async function download(url: string, retries = 3): Promise<{ status: number; text: string }> {
+/** A GET tried again for about a minute on a dropped connection or a 5xx, as in the workflows. */
+async function download(url: string, retries = 12): Promise<{ status: number; text: string }> {
   try {
     const response = await fetch(url);
     if (response.status < 500 || retries === 0) {
@@ -97,7 +97,7 @@ async function download(url: string, retries = 3): Promise<{ status: number; tex
   } catch (error) {
     if (retries === 0) throw error;
   }
-  await setTimeout(2000);
+  await setTimeout(5000);
   return download(url, retries - 1);
 }
 
