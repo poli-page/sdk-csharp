@@ -365,7 +365,7 @@ Exception hierarchy:
 - `PoliPageAuthException` — 401 / 403. Covers `MissingApiKey`, `InvalidApiKey`, `ApiKeyExpired`, `Forbidden`, `ProjectOutOfScope`, `ProjectRoleRequired`, `ProjectAccessRequiresPro`, `OrganizationPaymentGrace`, `EnvironmentProtected`, `ThumbnailsNotAvailable`.
 - `PoliPageNotFoundException` - 404. Covers `ProjectNotFound`, `ProjectNotInEnvironment`, `TemplateNotFound`, `DocumentNotFound`, `ProofNotAvailable`, `NotFound`.
 - `PoliPageGoneException` — 410 `DocumentGone`. The document has been deleted.
-- `PoliPageValidationException` — 400 / 422. Bad input payload, or a template that fails (`TemplateError`) or holds an injection attempt (`TemplateUnsafe`).
+- `PoliPageValidationException` — 400 / 422. Bad input payload, a template that fails (`TemplateError`) or holds an injection attempt (`TemplateUnsafe`), or a feature the API does not support (`UnsupportedFeature`).
 - `PoliPageRateLimitException` — 429 (`RateLimitExceeded`, `QuotaExceeded`, `OverageCapExceeded`). Exposes `RetryAfter`. Only `RateLimitExceeded` is retried.
 - `PoliPageNetworkException` — DNS / TCP / TLS failure, or a connection closed before the whole answer (`NetworkError`, `Network request failed`). Retryable. A timed-out attempt is a base `PoliPageException` with `Code == PoliPageErrorCode.Timeout` (`Request timed out after <ms>ms`).
 - `PoliPageDownloadException` — presigned URL fetch failed (`DownloadFailed`): the storage status (commonly 403 for an expired URL), or none for a network failure (`Failed to download PDF: network error`) or a timeout (`Failed to download PDF: timeout`). Never retried.

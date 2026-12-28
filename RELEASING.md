@@ -3,8 +3,8 @@
 ## Versions
 
 The `PoliPage` package shares its major.minor with the Poli Page API: SDK
-`0.29.x` talks to API `0.29` and passes the
-[API contract](https://github.com/poli-page/api-contract) `v0.29.0`, and is
+`0.31.x` talks to API `0.31` and passes the
+[API contract](https://github.com/poli-page/api-contract) `v0.31.0`, and is
 released once the API runs that version. Patch numbers are free: a fix to the
 SDK alone is a patch, whatever the API's patch. A change of the API contract,
 a new SDK feature and a raise of the minimum .NET version are each a minor.

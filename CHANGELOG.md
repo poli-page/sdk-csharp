@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AccountDeletionScheduled` (`ACCOUNT_DELETION_SCHEDULED`, 401), `EnvironmentNotFound`
   (`ENVIRONMENT_NOT_FOUND`, 404), `StorageError` (`STORAGE_ERROR`, 500, retried like any 5xx)
   and `TemplateHtmlMissing` (`TEMPLATE_HTML_MISSING`, 500, retried like any 5xx).
+- Known error code `UnsupportedFeature` (`UNSUPPORTED_FEATURE`, 422, not retried), answered
+  by the render, preview and thumbnails calls, as a `PoliPageValidationException`.
 - The test run calls the API contract's census, which compares the methods of `client.Render`,
   `client.Documents` and `client.Auth`, their parameters and the error codes with the
   contract, both ways. `surface.map` lists the files it reads.
@@ -40,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `main` carries the version of the next release, `0.29.0`, so a `ProjectReference` to a
+- `main` carries the version of the next release, `0.31.0`, so a `ProjectReference` to a
   checkout of a commit builds with it.
 - `scripts/check-contract-version.sh`, run by the Release workflow, also refuses a release
   that removes a public symbol of the last release, or renames a parameter, without a
@@ -49,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PreviewAsync`, `ThumbnailsAsync` and `ProofAsync` is named `id`, as in the SDK
   specification. A call that names the argument (`documentId: …`) no longer compiles; see
   [MIGRATION.md](MIGRATION.md).
-- CI and the Release workflow pin the API contract v0.29.0
+- CI and the Release workflow pin the API contract v0.31.0
   ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 4),
   whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
   it has to run, including the `render.preview` and `auth.whoami` cases added in v0.25.0,
