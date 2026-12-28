@@ -67,6 +67,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `PoliPageErrorCode.Unknown` is no longer public. The SDK still sets
   `PoliPageException.Code` to `UNKNOWN` where it did; see [MIGRATION.md](MIGRATION.md).
 
+### Fixed
+
+- The docs and comments say that `sandbox` documents expire at most 7 days after
+  creation, not 30 days.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
