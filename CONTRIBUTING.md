@@ -52,11 +52,12 @@ since this SDK leaves the check of an empty `project` to the API. Because
 that last test counts the cases run before it, it fails when run alone.
 
 `CensusTests` runs the contract's census, which compares the public methods of
-`client.Render`, `client.Documents` and `client.Auth`, their parameters and the
-error codes with `contract.json`, both ways. `surface.map`, at the repository
-root, lists the files it reads. The methods of `PoliPageClient` itself
-(`RenderToFileAsync`) are not compared, and an options type counts as one
-parameter, whatever its properties. The test
+`client.Render`, `client.Documents` and `client.Auth`, their parameters and
+whether each is required, the properties of `ThumbnailOptions` and the error
+codes with `contract.json`, both ways. `surface.map`, at the repository root,
+lists the files it reads. A public member of `PoliPageClient` that is neither a
+namespace nor in the contract fails it, unless `clientMembers` of `surface.map`
+says why it is there (`RenderToFileAsync`, `Dispose`). The test
 downloads `census.py` from the pinned commit and installs its requirements in a
 temporary virtual environment: it needs Python 3.9 or later (`python3`,
 `python` on Windows) and the network.

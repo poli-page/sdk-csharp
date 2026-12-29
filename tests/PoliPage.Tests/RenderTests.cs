@@ -180,7 +180,7 @@ public sealed class RenderTests
 
         var entry = PostEntry(server);
         var ua = GetSingleHeader(entry.RequestMessage!.Headers!, "User-Agent");
-        ua.Should().StartWith("poli-page-sdk-dotnet/");
+        ua.Should().StartWith("poli-page-sdk-csharp/");
     }
 
     // ------------------------------------------------------------------ //

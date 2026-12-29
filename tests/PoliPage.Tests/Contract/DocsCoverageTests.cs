@@ -158,7 +158,7 @@ public sealed partial class DocsCoverageTests(GeneratedReference reference) : IC
 
             Assert.NotEqual(0, exitCode);
             Assert.Equal(
-                "docs/src/content/docs/reference/methods/render-pdf.mdx: missing (render.pdf)",
+                "docs/src/content/docs/reference/methods/render-pdf.mdx: missing or empty (render.pdf)",
                 output.Replace('\\', '/'));
         }
         finally
