@@ -54,7 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [MIGRATION.md](MIGRATION.md).
 - The `User-Agent` of every API request is `poli-page-sdk-csharp/<version>`, the name the API
   contract gives this SDK. It was `poli-page-sdk-dotnet/<version>`.
-- CI and the Release workflow pin the API contract v0.32.0-dev.7
+- CI and the Release workflow pin the API contract v0.32.0-dev.11
   ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 6),
   whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
   it has to run, including the `render.preview` and `auth.whoami` cases added in v0.25.0,
