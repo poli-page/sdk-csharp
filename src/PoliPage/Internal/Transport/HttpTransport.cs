@@ -19,7 +19,7 @@ internal sealed class HttpTransport : ITransport
     private readonly Action<ResponseEvent>? _onResponse;
     private readonly Func<double> _jitter;
 
-    private static readonly string UserAgent = $"poli-page-sdk-dotnet/{VersionInfo.Version}";
+    private static readonly string UserAgent = $"poli-page-sdk-csharp/{VersionInfo.Version}";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

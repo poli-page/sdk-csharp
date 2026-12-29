@@ -192,7 +192,7 @@ export function referenceMethods(
   xml: ReadonlyMap<string, XmlDocMember>,
 ): MethodDoc[] {
   const surface = JSON.parse(read(repoRoot, 'surface.map')) as SurfaceMap;
-  const sources = [...surface.files, FILE_HELPER.file].flatMap((f) =>
+  const sources = [...new Set([...surface.files, FILE_HELPER.file])].flatMap((f) =>
     sourceMethods(repoRoot, f).map((m) => ({ ...m, file: f })),
   );
   const properties = inputProperties(repoRoot, surface);

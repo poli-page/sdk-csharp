@@ -18,9 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DocumentDescriptor.Diagnostics` (`IReadOnlyList<Diagnostic>?`): what a render did without
   failing it, such as a clipped element, a missing asset or a dropped font. Each `Diagnostic`
   has a `Kind` and a `Message`, plus `ElementId` or `Path` when the API sends them. `Kind` is
-  an open set (`clipped`, `missing-asset`, `dropped-font`): an unknown value is passed through
-  unchanged. The list is empty when there is nothing to report, and `null` when the response
-  has no such field (`Documents.GetAsync`, an older API).
+  an open set (`clipped`, `missing-asset`, `dropped-font`, `missing-character`): an unknown
+  value is passed through unchanged. The list is empty when there is nothing to report, and
+  `null` when the response has no such field (`Documents.GetAsync`, an older API).
 - `DocumentDescriptor.DeleteAfter` (`DateTimeOffset?`) and `DocumentDescriptor.Storage`
   (`string?`), on the descriptor of `Render.DocumentAsync` and `Documents.GetAsync`: an
   ephemeral document is deleted at `DeleteAfter` (`null` for a permanent one). `Storage` is an
@@ -34,15 +34,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Known error code `UnsupportedFeature` (`UNSUPPORTED_FEATURE`, 422, not retried), answered
   by the render, preview and thumbnails calls, as a `PoliPageValidationException`.
 - The test run calls the API contract's census, which compares the methods of `client.Render`,
-  `client.Documents` and `client.Auth`, their parameters and the error codes with the
-  contract, both ways. `surface.map` lists the files it reads.
+  `client.Documents` and `client.Auth`, their parameters (and whether each is required), the
+  thumbnail options and the error codes with the contract, both ways, and accounts for every
+  public member of `PoliPageClient`. `surface.map` lists the files it reads.
 - The reference pages of the docs site take their methods, parameters and error codes from
   the API contract: every method of the client has a page, and each page lists the codes of
   its route. The test run checks their coverage with the contract's `check-consumer.py`.
 
 ### Changed
 
-- `main` carries the version of the next release, `0.31.0`, so a `ProjectReference` to a
+- `main` carries the version of the next release, `0.32.0`, so a `ProjectReference` to a
   checkout of a commit builds with it.
 - `scripts/check-contract-version.sh`, run by the Release workflow, also refuses a release
   that removes a public symbol of the last release, or renames a parameter, without a
@@ -51,8 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PreviewAsync`, `ThumbnailsAsync` and `ProofAsync` is named `id`, as in the SDK
   specification. A call that names the argument (`documentId: …`) no longer compiles; see
   [MIGRATION.md](MIGRATION.md).
-- CI and the Release workflow pin the API contract v0.31.0
-  ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 4),
+- The `User-Agent` of every API request is `poli-page-sdk-csharp/<version>`, the name the API
+  contract gives this SDK. It was `poli-page-sdk-dotnet/<version>`.
+- CI and the Release workflow pin the API contract v0.32.0-dev.7
+  ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 6),
   whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
   it has to run, including the `render.preview` and `auth.whoami` cases added in v0.25.0,
   and the test run fails unless each of them passed, or when `POLI_CONTRACT` is not set.

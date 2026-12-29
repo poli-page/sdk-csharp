@@ -4,8 +4,15 @@
 		"src/PoliPage/Render.cs",
 		"src/PoliPage/Documents.cs",
 		"src/PoliPage/Auth.cs",
-		"src/PoliPage/Inputs/RenderInput.cs"
+		"src/PoliPage/Inputs/RenderInput.cs",
+		"src/PoliPage/Models/ThumbnailOptions.cs",
+		"src/PoliPage/PoliPageClient.cs"
 	],
+	"client": ["PoliPageClient"],
+	"clientMembers": {
+		"RenderToFileAsync": "writes the PDF of render.pdfStream to a file, a helper of this SDK",
+		"Dispose": "releases the HttpClients the SDK created"
+	},
 	"types": {
 		"render": ["Render"],
 		"documents": ["Documents"],

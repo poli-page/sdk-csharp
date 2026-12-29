@@ -86,8 +86,10 @@ internal static partial class ContractCaseRunner
     private static async Task<IReadOnlyList<string>> RunCheckedAsync(JsonObject testCase, ClientTransport transport)
     {
         CheckFields(testCase, CaseFields, "case");
-        var options = Obj(testCase, "options");
-        CheckFields(options, OptionFields, "options");
+        // A case without options builds the client with the SDK's own defaults.
+        var options = testCase.ContainsKey("options") ? Obj(testCase, "options") : null;
+        if (options is not null)
+            CheckFields(options, OptionFields, "options");
         var call = Obj(testCase, "call");
         CheckFields(call, CallFields, "call");
         var expect = Obj(testCase, "expect");
@@ -187,7 +189,7 @@ internal static partial class ContractCaseRunner
     private static async Task<Outcome> CallAsync(
         string origin,
         string apiKey,
-        JsonObject options,
+        JsonObject? options,
         ClientTransport transport,
         string method,
         JsonArray args,
@@ -199,13 +201,10 @@ internal static partial class ContractCaseRunner
         using var injected = transport == ClientTransport.Injected ? new HttpClient() : null;
         try
         {
-            using var client = new PoliPageClient(new PoliPageClientOptions
+            var clientOptions = new PoliPageClientOptions
             {
                 ApiKey = apiKey,
                 BaseUrl = new Uri(origin),
-                MaxRetries = options["maxRetries"]!.GetValue<int>(),
-                RetryDelay = TimeSpan.FromMilliseconds(options["retryDelayMs"]!.GetValue<int>()),
-                RequestTimeout = TimeSpan.FromMilliseconds(options["timeoutMs"]!.GetValue<int>()),
                 HttpClient = injected,
                 DownloadHttpClient = injected,
                 OnRequest = observed.Request,
@@ -215,7 +214,15 @@ internal static partial class ContractCaseRunner
                     if (observed.Retry(e) == stopAfterRetryEvents)
                         cts.Cancel();
                 },
-            });
+            };
+            if (options is not null)
+            {
+                clientOptions.MaxRetries = options["maxRetries"]!.GetValue<int>();
+                clientOptions.RetryDelay = TimeSpan.FromMilliseconds(options["retryDelayMs"]!.GetValue<int>());
+                clientOptions.RequestTimeout = TimeSpan.FromMilliseconds(options["timeoutMs"]!.GetValue<int>());
+            }
+
+            using var client = new PoliPageClient(clientOptions);
             // call.args are parsed first, so neither clock counts their deserialization.
             var call = PrepareCall(client, method, args);
             if (cancelAfterMs is { } ms)
@@ -422,6 +429,8 @@ internal static partial class ContractCaseRunner
             descriptor["storage"] = d.Storage;
         if (d.Storage is not null || d.DeleteAfter is not null)
             descriptor["deleteAfter"] = d.DeleteAfter is { } at ? Instant(at) : null;
+        if (d.Diagnostics is not null)
+            descriptor["diagnostics"] = JsonSerializer.SerializeToNode(d.Diagnostics);
         return descriptor;
     }
 
@@ -677,7 +686,24 @@ internal static partial class ContractCaseRunner
                 item["json"] = Body(request);
             if (want?["minGapMsBefore"] is { } minGap)
                 item["minGapMsBefore"] = Gap(recorded, i, minGap.GetValue<double>());
+            if (want?["headers"] is JsonObject headers)
+                item["headers"] = Headers(request, headers);
             described.Add(item);
+        }
+
+        return described;
+    }
+
+    /// <summary>Each expected header's pattern when the sent value matches it, else that value.</summary>
+    private static JsonObject Headers(RecordedRequest request, JsonObject patterns)
+    {
+        var described = new JsonObject();
+        foreach (var (name, pattern) in patterns)
+        {
+            var value = request.Header(name) is { } values ? string.Join(", ", values) : null;
+            described[name] = value is not null && Regex.IsMatch(value, pattern!.GetValue<string>())
+                ? pattern.GetValue<string>()
+                : value;
         }
 
         return described;
