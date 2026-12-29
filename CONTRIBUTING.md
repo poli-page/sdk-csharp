@@ -138,7 +138,7 @@ Publishing / OIDC) and creates the GitHub Release from the version's
    `git tag vX.Y.Z && git push origin vX.Y.Z`.
 8. Approve the `publish` job in the Actions run (environment
    `nuget-release`). It pushes to nuget.org and creates the GitHub Release.
-9. Bump `<Version>` on `main` to the next release's.
+9. Bump `<Version>` to the next release's through a pull request.
 
 ### Stable vs. prerelease channels
 
