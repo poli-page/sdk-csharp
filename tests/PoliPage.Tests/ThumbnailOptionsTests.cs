@@ -18,7 +18,7 @@ public sealed class ThumbnailOptionsTests
     {
         var opt = new ThumbnailOptions();
 
-        opt.Width.Should().BeNull();
+        opt.ShortSide.Should().BeNull();
         opt.Format.Should().BeNull();
         opt.Quality.Should().BeNull();
         opt.Pages.Should().BeNull();
@@ -27,7 +27,7 @@ public sealed class ThumbnailOptionsTests
     [Fact]
     public void Quality_serialises_when_set()
     {
-        var opt = new ThumbnailOptions { Width = 320, Format = ThumbnailFormat.Jpeg, Quality = 85 };
+        var opt = new ThumbnailOptions { ShortSide = 320, Format = ThumbnailFormat.Jpeg, Quality = 85 };
 
 #pragma warning disable IL2026, IL3050
         var json = JsonSerializer.Serialize(opt, Options);
@@ -39,7 +39,7 @@ public sealed class ThumbnailOptionsTests
     [Fact]
     public void Pages_serialises_as_int_array_when_set()
     {
-        var opt = new ThumbnailOptions { Width = 320, Pages = new[] { 1, 3, 5 } };
+        var opt = new ThumbnailOptions { ShortSide = 320, Pages = new[] { 1, 3, 5 } };
 
 #pragma warning disable IL2026, IL3050
         var json = JsonSerializer.Serialize(opt, Options);
@@ -55,7 +55,7 @@ public sealed class ThumbnailOptionsTests
     [Fact]
     public void Omitted_quality_and_pages_are_absent_from_wire()
     {
-        var opt = new ThumbnailOptions { Width = 200 };
+        var opt = new ThumbnailOptions { ShortSide = 200 };
 
 #pragma warning disable IL2026, IL3050
         var json = JsonSerializer.Serialize(opt, Options);
@@ -69,7 +69,7 @@ public sealed class ThumbnailOptionsTests
     [Fact]
     public void Quality_serialises_alongside_Format_Jpeg()
     {
-        var opt = new ThumbnailOptions { Width = 320, Format = ThumbnailFormat.Jpeg, Quality = 90 };
+        var opt = new ThumbnailOptions { ShortSide = 320, Format = ThumbnailFormat.Jpeg, Quality = 90 };
 
 #pragma warning disable IL2026, IL3050
         var json = JsonSerializer.Serialize(opt, Options);

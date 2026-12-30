@@ -154,7 +154,7 @@ public sealed class Documents
     /// </summary>
     /// <param name="id">The server-issued document identifier (e.g. <c>doc_…</c>).</param>
     /// <param name="thumbnailOptions">
-    /// Optional width, format, quality and pages. <see langword="null"/>, or options with
+    /// Optional short side, format, quality and pages. <see langword="null"/>, or options with
     /// nothing set, sends <c>{}</c> so every API default applies.
     /// </param>
     /// <param name="options">Optional per-call overrides (timeout, extra headers).</param>
@@ -391,8 +391,10 @@ public sealed class Documents
     // Convert.ToHexStringLower needs .NET 9; the SDK also targets net8.0.
     private static string ToHex(byte[] digest) => Convert.ToHexString(digest).ToLowerInvariant();
 
+#pragma warning disable CS0618 // Width is still sent
     private static bool HasAnyOption(ThumbnailOptions? o)
-        => o is not null && (o.Width is not null || o.Format is not null || o.Quality is not null || o.Pages is not null);
+        => o is not null && (o.ShortSide is not null || o.Width is not null || o.Format is not null || o.Quality is not null || o.Pages is not null);
+#pragma warning restore CS0618
 
     // Wire envelope. Server wraps the array in { "thumbnails": [...] } so we can add
     // fields later (e.g. signed timestamps) without breaking clients.

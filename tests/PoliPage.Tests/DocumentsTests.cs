@@ -347,7 +347,7 @@ public sealed class DocumentsTests
 
         var thumbs = await harness.Client.Documents.ThumbnailsAsync(
             "doc_abc123",
-            new ThumbnailOptions { Width = 320, Format = ThumbnailFormat.Png });
+            new ThumbnailOptions { ShortSide = 320, Format = ThumbnailFormat.Png });
 
         thumbs.Should().HaveCount(2);
         thumbs[0].Page.Should().Be(1);
@@ -369,15 +369,15 @@ public sealed class DocumentsTests
 
         await harness.Client.Documents.ThumbnailsAsync(
             "doc_abc123",
-            new ThumbnailOptions { Width = 320, Format = ThumbnailFormat.Jpeg });
+            new ThumbnailOptions { ShortSide = 320, Format = ThumbnailFormat.Jpeg });
 
         var entry = harness.Server.LogEntries.Should().ContainSingle().Subject;
         var body = JsonDocument.Parse(entry.RequestMessage!.Body!).RootElement;
 
-        // Wire shape: { "thumbnails": { width, format, ... } } — see sdk-node/src/documents.ts:95-99.
+        // Wire shape: { "thumbnails": { shortSide, format, ... } } — see sdk-node/src/documents.ts:95-99.
         body.TryGetProperty("thumbnails", out var inner).Should().BeTrue(
             "the deployed API expects the options nested under a 'thumbnails' key");
-        inner.GetProperty("width").GetInt32().Should().Be(320);
+        inner.GetProperty("shortSide").GetInt32().Should().Be(320);
         inner.GetProperty("format").GetString().Should().Be("jpeg",
             "ThumbnailFormat must serialise as a camelCase lowercase string for the wire");
     }
@@ -435,7 +435,7 @@ public sealed class DocumentsTests
     }
 
     [Theory]
-    [InlineData("width")]
+    [InlineData("shortSide")]
     [InlineData("format")]
     [InlineData("quality")]
     [InlineData("pages")]
@@ -445,7 +445,7 @@ public sealed class DocumentsTests
         StubThumbnails(harness);
         var thumbnailOptions = option switch
         {
-            "width" => new ThumbnailOptions { Width = 320 },
+            "shortSide" => new ThumbnailOptions { ShortSide = 320 },
             "format" => new ThumbnailOptions { Format = ThumbnailFormat.Png },
             "quality" => new ThumbnailOptions { Quality = 80 },
             _ => new ThumbnailOptions { Pages = [2] },
@@ -478,10 +478,10 @@ public sealed class DocumentsTests
 
         await harness.Client.Documents.ThumbnailsAsync(
             "doc_abc123",
-            new ThumbnailOptions { Width = 5000, Format = ThumbnailFormat.Png, Quality = 500 });
+            new ThumbnailOptions { ShortSide = 5000, Format = ThumbnailFormat.Png, Quality = 500 });
 
         var inner = JsonDocument.Parse(SentBody(harness)).RootElement.GetProperty("thumbnails");
-        inner.GetProperty("width").GetInt32().Should().Be(5000, "the API answers 400 VALIDATION_ERROR; the SDK does not pre-check");
+        inner.GetProperty("shortSide").GetInt32().Should().Be(5000, "the API answers 400 VALIDATION_ERROR; the SDK does not pre-check");
         inner.GetProperty("quality").GetInt32().Should().Be(500);
     }
 
