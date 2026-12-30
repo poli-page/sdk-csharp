@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace PoliPage;
 
 /// <summary>
-/// Options for <c>Documents.ThumbnailsAsync</c>: width, image format, JPEG quality
+/// Options for <c>Documents.ThumbnailsAsync</c>: short side, image format, JPEG quality
 /// and which pages to render. Every option is optional; an unset option is not
 /// sent and the API default applies. The SDK does not check bounds: the API
 /// answers <c>400 VALIDATION_ERROR</c> for an out-of-range value.
@@ -11,9 +11,16 @@ namespace PoliPage;
 public sealed record ThumbnailOptions
 {
     /// <summary>
-    /// Width of each thumbnail in pixels (50-2000; API default 400). Height is computed
-    /// to preserve the aspect ratio.
+    /// Short side of each page in pixels, whatever its orientation (50-2000; API default 400).
+    /// The other side follows the proportions of the page.
     /// </summary>
+    [JsonPropertyName("shortSide")]
+    public int? ShortSide { get; init; }
+
+    /// <summary>
+    /// Former name of <see cref="ShortSide"/>. The API refuses both together.
+    /// </summary>
+    [Obsolete("Use ShortSide.")]
     [JsonPropertyName("width")]
     public int? Width { get; init; }
 

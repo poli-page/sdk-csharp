@@ -11,7 +11,7 @@ IReadOnlyList<Thumbnail> thumbnails = await client.Documents.ThumbnailsAsync(
     "doc_abc123",
     new ThumbnailOptions
     {
-        Width  = 480,
+        ShortSide = 480,
         Format = ThumbnailFormat.Png,
         Pages  = new[] { 1 },
     });

@@ -150,7 +150,7 @@ try
 {
     var thumbs = await client.Documents.ThumbnailsAsync(
         doc.DocumentId,
-        new ThumbnailOptions { Width = 320, Format = ThumbnailFormat.Png });
+        new ThumbnailOptions { ShortSide = 320, Format = ThumbnailFormat.Png });
     var thumbDir = Path.Combine(outDir, "thumbs");
     Directory.CreateDirectory(thumbDir);
     foreach (var thumb in thumbs)

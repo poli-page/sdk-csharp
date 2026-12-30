@@ -181,7 +181,7 @@ byte[] pdf = await fresh.DownloadPdfAsync();
 // 4. Generate thumbnails (Starter+ tier)
 IReadOnlyList<Thumbnail> thumbs = await client.Documents.ThumbnailsAsync(
     doc.DocumentId,
-    new ThumbnailOptions { Width = 320, Format = ThumbnailFormat.Png });
+    new ThumbnailOptions { ShortSide = 320, Format = ThumbnailFormat.Png });
 
 // 5. Soft-delete when done (idempotent: deleting again also succeeds)
 await client.Documents.DeleteAsync(doc.DocumentId);
