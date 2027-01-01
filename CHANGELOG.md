@@ -21,7 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failing it, such as a clipped element, a missing asset or a dropped font. Each `Diagnostic`
   has a `Kind` and a `Message`, plus `ElementId` or `Path` when the API sends them. `Kind` is
   an open set (`clipped`, `missing-asset`, `dropped-font`, `missing-character`,
-  `ignored-attribute`, `ignored-style`): an unknown value is passed through unchanged. The list is empty when there is nothing to report, and
+  `ignored-attribute`, `ignored-style`): an unknown value is passed through unchanged. The list is
+  empty when there is nothing to report, and
   `null` when the response has no such field (`Documents.GetAsync`, an older API).
 - `DocumentDescriptor.DeleteAfter` (`DateTimeOffset?`) and `DocumentDescriptor.Storage`
   (`string?`), on the descriptor of `Render.DocumentAsync` and `Documents.GetAsync`: an

@@ -4,7 +4,8 @@ namespace PoliPage;
 
 /// <summary>
 /// Something a render did without failing it: a clipped element, a missing asset, a dropped
-/// font, a missing character, or an ignored attribute or style. Listed in <see cref="DocumentDescriptor.Diagnostics"/>.
+/// font, a missing character, or an ignored attribute or style.
+/// Listed in <see cref="DocumentDescriptor.Diagnostics"/>.
 /// </summary>
 public sealed record Diagnostic
 {
