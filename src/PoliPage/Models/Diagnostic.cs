@@ -4,13 +4,14 @@ namespace PoliPage;
 
 /// <summary>
 /// Something a render did without failing it: a clipped element, a missing asset, a dropped
-/// font or a missing character. Listed in <see cref="DocumentDescriptor.Diagnostics"/>.
+/// font, a missing character, or an ignored attribute or style. Listed in <see cref="DocumentDescriptor.Diagnostics"/>.
 /// </summary>
 public sealed record Diagnostic
 {
     /// <summary>
-    /// What happened, e.g. <c>clipped</c>, <c>missing-asset</c>, <c>dropped-font</c> or
-    /// <c>missing-character</c>. An open set: any value the API returns is passed through unchanged.
+    /// What happened, e.g. <c>clipped</c>, <c>missing-asset</c>, <c>dropped-font</c>,
+    /// <c>missing-character</c>, <c>ignored-attribute</c> or <c>ignored-style</c>. An open set: any value
+    /// the API returns is passed through unchanged.
     /// </summary>
     [JsonPropertyName("kind")] public required string Kind { get; init; }
 
