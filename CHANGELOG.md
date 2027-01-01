@@ -20,8 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DocumentDescriptor.Diagnostics` (`IReadOnlyList<Diagnostic>?`): what a render did without
   failing it, such as a clipped element, a missing asset or a dropped font. Each `Diagnostic`
   has a `Kind` and a `Message`, plus `ElementId` or `Path` when the API sends them. `Kind` is
-  an open set (`clipped`, `missing-asset`, `dropped-font`, `missing-character`): an unknown
-  value is passed through unchanged. The list is empty when there is nothing to report, and
+  an open set (`clipped`, `missing-asset`, `dropped-font`, `missing-character`,
+  `ignored-attribute`, `ignored-style`): an unknown value is passed through unchanged. The list is
+  empty when there is nothing to report, and
   `null` when the response has no such field (`Documents.GetAsync`, an older API).
 - `DocumentDescriptor.DeleteAfter` (`DateTimeOffset?`) and `DocumentDescriptor.Storage`
   (`string?`), on the descriptor of `Render.DocumentAsync` and `Documents.GetAsync`: an
@@ -45,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `main` carries the version of the next release, `0.32.0`, so a `ProjectReference` to a
+- `main` carries the version of the next release, `0.33.0`, so a `ProjectReference` to a
   checkout of a commit builds with it.
 - `scripts/check-contract-version.sh`, run by the Release workflow, also refuses a release
   that removes a public symbol of the last release, or renames a parameter, without a
@@ -56,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   [MIGRATION.md](MIGRATION.md).
 - The `User-Agent` of every API request is `poli-page-sdk-csharp/<version>`, the name the API
   contract gives this SDK. It was `poli-page-sdk-dotnet/<version>`.
-- CI and the Release workflow pin the API contract v0.32.0
+- CI and the Release workflow pin the API contract v0.33.0-dev.2
   ([poli-page/api-contract](https://github.com/poli-page/api-contract), contract format 6),
   whose document descriptor carries `deleteAfter` and `storage`. The SDK passes every case
   it has to run, including the `render.preview` and `auth.whoami` cases added in v0.25.0,
